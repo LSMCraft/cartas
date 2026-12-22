@@ -735,6 +735,10 @@ $('#cb').onclick=()=>{if(chat.classList.toggle('open')){$('#bub').className='';$
 $('#chat form').onsubmit=e=>{e.preventDefault();const t=ci.value.trim().slice(0,80);if(!t||!M||!M.net)return;M.net.send({c:t});say(t,1);ci.value=''};
 $('#bub').onclick=()=>$('#cb').click();
 ci.addEventListener('keydown',e=>{if(e.key==='Escape')$('#cb').click()});
+addEventListener('keydown',e=>{ // Enter abre el chat; con el mensaje vacío lo cierra
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!chat.classList.contains('on'))return;const o=chat.classList.contains('open');
+  if(o&&document.activeElement===ci&&ci.value.trim())return;e.preventDefault();e.stopPropagation();if(o&&document.activeElement!==ci)ci.focus();else $('#cb').click();
+},true);
 
 /* ---------- menú ---------- */
 let tok=null;
