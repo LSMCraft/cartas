@@ -518,6 +518,7 @@ async function show(id,ms){focus=id;C[id].show=true;draw();snd('flip');await wai
 
 /* ---------- eventos del motor ---------- */
 async function play(x){
+  if(M.net)M.log+=(x.k==='ab'?'b':'a')+(M.net.host?x.t:(x.t+3)%6);
   const me=run,side=S.f[S.cur].side,A=S.f[S.cur].id,kept=clone(S),n=clone(S),ev=act(n,x);busy=true;
   const id=i=>S.f[i].id;let turnEv=null;
   // S sigue siendo lo que se ve; n es el resultado
@@ -658,7 +659,7 @@ async function seek(tok){
   }
 }
 function channel(r,me,foe,seed){
-  const ot=me==='a'?'b':'a',box=[];let wake=null,gone=null,over=false,live=true,fin=false,quit=false;const N={foe,seed,host:me==='a',onbye:null,live:()=>live};
+  const ot=me==='a'?'b':'a',box=[];let wake=null,gone=null,over=false,live=true,fin=false,quit=false;const N={id:r.key,foe,seed,host:me==='a',onbye:null,live:()=>live};
   const left=()=>{if(!over&&!fin&&N.onbye)N.onbye()};
   r.child('m').on('child_added',v=>{let o;try{o=JSON.parse(v.val())}catch(_){return}if(o.f===me)return;if(typeof o.c==='string'){if(N.onchat)N.onchat(o.c.slice(0,80));return}if(o.q){quit=true;return}if(over)return;if(o.bye)return left();if(o.fin){fin=true;return}if(wake){const w=wake;wake=null;w(o)}else box.push(o)});
   const mx=r.child('x'+me),con=DB.ref('.info/connected');
@@ -681,7 +682,7 @@ let WK;const brain=(s,l)=>new Promise(r=>{try{WK=WK||new Worker(URL.createObject
 
 /* ---------- partida ---------- */
 let M=null;
-function choose(id){if(phase!=='draft'||turn!==0||busy)return;disarm();if(M.net)M.net.send({p:id});mine.push(id);snd('slide');advance()}
+function choose(id){if(phase!=='draft'||turn!==0||busy)return;disarm();if(M.net)M.net.send({p:id});mine.push(id);M.picks.push(id);snd('slide');advance()}
 async function advance(){
   const me=run,n=mine.length+theirs.length;
   if(n===10){busy=true;draw();await wait(650);if(me!==run)return;busy=false;lines=[null,null,null];phase='line';draw();arm(75,()=>{lines=lineup(mine,RATE)[0];ready()});return}
@@ -690,7 +691,7 @@ async function advance(){
   if(turn===0)return arm(45,()=>choose(botPick(free,mine,theirs,3)));
   let id;if(M.net){id=(await recv()).p;if(me!==run)return;if(!free.includes(id))return finish(-1)}
   else{await wait(750);if(me!==run)return;id=botPick(free,theirs,mine,M.bot)}
-  theirs.push(id);snd('slide');advance();
+  theirs.push(id);M.picks.push(id);snd('slide');advance();
 }
 $('#go').addEventListener('click',e=>{e.stopPropagation();ready()});
 async function ready(){
@@ -699,12 +700,18 @@ async function ready(){
     busy=true;draw();M.net.send({l:a});b=(await recv()).l;if(me!==run)return;
     if(!Array.isArray(b)||b.length!==5||new Set(b).size!==5||!b.every(i=>theirs.includes(i)))return finish(-1);
   }else b=botLine(theirs,M.bot);
-  S=newGame(a.slice(0,3),b.slice(0,3),a.slice(3),b.slice(3),M.seed);for(const c of S.f)C[c.id].hp=100;
+  M.la=a;M.lb=b;S=newGame(a.slice(0,3),b.slice(0,3),a.slice(3),b.slice(3),M.seed);for(const c of S.f)C[c.id].hp=100;
   phase='play';busy=true;snd('slide');draw();await wait(900);if(me!==run)return;next(S,[]);busy=false;draw();step();
+}
+// Datos de cada partida en línea, sin nombres, vista desde el anfitrión: s/<sala>. La escriben los dos y vale la primera. Con semilla y jugadas se puede repetir entera.
+function record(w,left){
+  if(!M.net||!S)return;const h=M.net.host,yo=[Math.round(M.yo.r),Math.round(M.yo.rd)],el=[Math.round(M.foe.r),Math.round(M.foe.rd)];
+  const j=JSON.stringify({v:VER,a:h?yo:el,b:h?el:yo,f:M.first===h?0:1,d:M.picks,la:h?M.la:M.lb,lb:h?M.lb:M.la,s:M.seed,m:M.log,n:S.round,w:w===2||h?w:1-w,q:left?1:0});
+  api('/s/'+M.net.id+'.json?print=silent',{method:'PUT',keepalive:true,body:JSON.stringify({j,t:{'.sv':'timestamp'}})}).catch(()=>{});
 }
 // w: 0 gané, 1 perdí, 2 empate, -1 se cortó (no cuenta). left: el rival se fue
 async function finish(w,left){
-  if(!M||M.done)return;M.done=true;disarm();if(left||w<0)run++;const me=run;busy=true;focus=null;shut();
+  if(!M||M.done)return;M.done=true;if(w>=0)record(w,left);disarm();if(left||w<0)run++;const me=run;busy=true;focus=null;shut();
   if(M.net)M.net.end(w<0?{bye:1}:{fin:1});
   const d=w<0||!M.net?(delete A.pend,save(),0):rate(M.foe,w===0?1:w===1?0:.5);
   if(S){phase='end';S.f.forEach(c=>C[c.id].hp=Math.max(0,c.hp))}else phase='off';
@@ -717,7 +724,7 @@ function tags(){for(const[k,p]of[['#t0',M&&{name:A.name,r:A.r,rd:A.rd}],['#t1',M
 function wipe(){if(M&&M.net)M.net.close();chatOff();run++;disarm();shut();$('#end').classList.remove('on');for(const id in C)C[id].e.remove();C={};S=null;fx.innerHTML='';mine=[];theirs=[];lines=[null,null,null];busy=false;flipped=false;focus=null;
   document.querySelectorAll('.slot,.bench,#go').forEach(e=>e.classList.remove('on'))}
 function start(m){
-  wipe();M=m;$('#menu').className='';$('#x').classList.add('on');$('#x').textContent='✕';
+  wipe();M=m;M.picks=[];M.log='';M.yo={r:A.r,rd:rdNow()};$('#menu').className='';$('#x').classList.add('on');$('#x').textContent='✕';
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
   if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd};save();m.net.onbye=()=>finish(0,1);m.net.onchat=t=>say(t,0);$('#chat').classList.add('on')}
   order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();
@@ -765,7 +772,7 @@ $('#cx').onclick=()=>{if(tok){tok.off=true;if(tok.stop)tok.stop()}menu()};
 $('#again').onclick=e=>{e.stopPropagation();if(M.net){wipe();M=null;tags();online()}else vsBot()};
 $('#back').onclick=e=>{e.stopPropagation();menu()};
 $('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(x.textContent==='✕'){x.textContent='¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
-  if(M&&!M.done){M.done=true;if(M.net){M.net.end({bye:1});rate(M.foe,0)}}menu()};
+  if(M&&!M.done){M.done=true;if(M.net){record(1,1);M.net.end({bye:1});rate(M.foe,0)}}menu()};
 addEventListener('resize',()=>{size();draw()});
 if(A.pend)rate(A.pend,0); // cerró la página a mitad de una partida en línea
 size();/*BOOT*/document.fonts.ready.then(menu);
