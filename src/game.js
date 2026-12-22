@@ -255,14 +255,37 @@ $('#zoom').addEventListener('click',shut);addEventListener('keydown',e=>{if(e.ke
 const DAY=864e5,Q=Math.LN10/400;
 let A={};try{localStorage.removeItem('cartas');A=JSON.parse(localStorage.cartas2)||{}}catch(_){}
 if(Array.isArray(A)||!A.id)A={id:[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''),name:'',r:1200,rd:350,w:0,l:0,d:0,t:Date.now(),bot:4};
+if(!A.key)A.key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const save=()=>{try{localStorage.cartas2=JSON.stringify(A)}catch(_){}};
-const rdNow=()=>Math.min(350,Math.sqrt(A.rd**2+(350**2-50**2)/365*Math.max(0,Date.now()-A.t)/DAY)); // sin jugar, la duda vuelve a crecer
+const rdNow=(o=A)=>Math.min(350,Math.sqrt(o.rd**2+(350**2-50**2)/365*Math.max(0,Date.now()-o.t)/DAY)); // sin jugar, la duda vuelve a crecer
 function glicko(r,rd,R,RD,s){
   const g=1/Math.sqrt(1+3*Q*Q*RD*RD/Math.PI**2),E=1/(1+10**(-g*(r-R)/400)),inv=1/(rd*rd)+Q*Q*g*g*E*(1-E);
   return[Math.max(100,r+Q/inv*g*(s-E)),Math.max(45,Math.sqrt(1/inv))];
 }
-function rate(foe,s){const b=Math.round(A.r);[A.r,A.rd]=glicko(A.r,rdNow(),foe.r,foe.rd,s);A.t=Date.now();A[s===1?'w':s===0?'l':'d']++;delete A.pend;save();return Math.round(A.r)-b}
+function rate(foe,s){const b=Math.round(A.r);[A.r,A.rd]=glicko(A.r,rdNow(),foe.r,foe.rd,s);A.t=Date.now();A[s===1?'w':s===0?'l':'d']++;delete A.pend;save();publish();return Math.round(A.r)-b}
 const elo=(r,rd)=>Math.round(r)+(rd>110?'?':'');
+
+/* ---------- ranking ---------- */
+// e/<id> es público; k/<id> guarda la clave que impide que otro escriba en tu fila. Por REST, sin gastar conexiones.
+let sent=Promise.resolve(),RK=[];const api=(p,o)=>fetch(CFG.databaseURL+p,{signal:AbortSignal.timeout(9000),...o}).then(r=>{if(!r.ok)throw r.status;return r.status===204?null:r.json()});
+function publish(){
+  return sent=sent.then(async()=>{
+    const r=Math.round(A.r),sig=[A.name,r,A.t].join();if(!A.name||!(A.w+A.l+A.d)||A.up===sig)return;
+    const now={'.sv':'timestamp'};await api('/.json?print=silent',{method:'PATCH',keepalive:true,body:JSON.stringify({['k/'+A.id]:{s:A.key,t:now},['e/'+A.id]:{n:A.name,r,rd:Math.round(A.rd),p:A.t,t:now}})});
+    A.up=sig;save();
+  }).catch(()=>{});
+}
+function ranking(){
+  $('#rk').replaceChildren(...RK.map(([id,o],i)=>{
+    const li=document.createElement('li'),n=document.createElement('span'),r=document.createElement('span');if(id===A.id)li.className='yo';
+    if(!i){const g=document.createElement('b');g.textContent='GM';li.append(g)}
+    n.textContent=o.n;r.textContent=elo(o.r,rdNow({rd:o.rd,t:o.p}));li.append(n,r);return li}));
+}
+async function board(){
+  await publish();
+  try{const d=await api('/e.json?orderBy="r"&limitToLast=100')||{};RK=Object.entries(d).filter(([,o])=>o&&typeof o.n==='string'&&Number.isFinite(o.r)).sort((a,b)=>b[1].r-a[1].r||a[1].rd-b[1].rd||(a[0]<b[0]?-1:1));ranking()}catch(_){}
+}
+setInterval(()=>{if(phase==='menu'&&!document.hidden)board()},30000);
 
 /* ---------- en línea ---------- */
 let DB,bye=Promise.resolve();const idle=()=>bye.then(()=>{if(DB&&phase==='menu'&&!tok)DB.goOffline()}); // se desconecta solo cuando ya salió el último mensaje
@@ -377,7 +400,7 @@ const vsBot=()=>start({bot:A.bot-1,foe:{name:'Bot '+A.bot}});
 function menu(){
   wipe();M=null;phase='menu';tags();$('#x').classList.remove('on');idle();
   $('#menu').className='on '+(A.name?'home':'who');$('#nm').textContent=A.name;$('#rt').innerHTML=num(Math.round(A.r))+(rdNow()>110?'<b>?</b>':'');
-  $('#wl').innerHTML=num(A.w,COL.verde)+num(A.l,COL.rojo);$('#lv').value=A.bot;level();
+  $('#wl').innerHTML=num(A.w,COL.verde)+num(A.l,COL.rojo);$('#lv').value=A.bot;level();ranking();board();
 }
 const level=()=>{$('#bl').innerHTML=num(A.bot)};
 async function online(){

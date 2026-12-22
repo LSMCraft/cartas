@@ -1,4 +1,9 @@
 {"rules":{
+  "e":{".read":true,".indexOn":["r"],"$i":{".write":"$i.length===24 && newData.exists() && newData.parent().parent().child('k').child($i).child('t').val()===now",".validate":"newData.hasChildren(['n','r','rd','p','t'])",
+    "n":{".validate":"newData.isString() && newData.val().length>0 && newData.val().length<=14"},"r":{".validate":"newData.isNumber() && newData.val()>=100 && newData.val()<=4000"},
+    "rd":{".validate":"newData.isNumber() && newData.val()>=30 && newData.val()<=350"},"p":{".validate":"newData.isNumber()"},"t":{".validate":"newData.val()===now"},"$o":{".validate":false}}},
+  "k":{"$i":{".write":"$i.length===24 && newData.exists() && (!data.exists() || data.child('s').val()===newData.child('s').val())",".validate":"newData.hasChildren(['s','t'])",
+    "s":{".validate":"newData.isString() && newData.val().length===32"},"t":{".validate":"newData.val()===now"},"$o":{".validate":false}}},
   "q":{"$v":{".read":true,".write":true,".validate":"$v.length<20 && newData.hasChildren(['id','at'])",
     "id":{".validate":"newData.isString() && newData.val().length<48"},"at":{".validate":"newData.isNumber()"},"$o":{".validate":false}}},
   "r":{"$r":{".read":"$r.length>=20",".write":"$r.length>=20 && $r.length<48",

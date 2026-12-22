@@ -98,3 +98,8 @@ body{background:#a39b8f;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 .nom{position:absolute;left:-20%;right:-20%;bottom:calc(100% + 1*var(--u,1px));text-align:center;font-size:calc(18*var(--u,1px)*var(--k,1));line-height:1.05;color:#2b2927;white-space:nowrap;pointer-events:none;transition:transform .22s}
 .act .nom{transform:translateY(calc(-13*var(--u)))}.down .nom{display:none}
 #zoom .nom{bottom:calc(100% + 4px);font-size:30px;color:#fff}
+#rk{display:none;position:absolute;right:26px;top:20px;list-style:none;padding:0;width:210px;max-height:calc(100% - 60px);overflow-y:auto;scrollbar-width:none;font-size:22px;line-height:1.3}.home #rk{display:block}
+#rk li{display:flex;align-items:center;gap:7px}#rk span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rk .yo{color:#d5281c}
+#rk b{flex:none;font:700 13px/1 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;background:#7c2929;border-radius:2px;padding:3px 4px}
+@media(max-aspect-ratio:1/1){#menu.home{flex-direction:column;padding:16px 20px 24px}#menu #rk{position:static;order:-1;align-self:flex-end;flex:0 1 auto;min-height:0;max-height:none;width:180px;font-size:20px}#menu #home{flex:none;margin:auto}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){#home{zoom:.62}#rk{width:170px;font-size:18px;top:14px;max-height:calc(100% - 28px)}}
