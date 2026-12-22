@@ -1,6 +1,6 @@
 // Reglas puras: sin DOM. La usan la página y el simulador.
 const K = {
-  guti:    {cls:'ligero',   atq:30,def:10,vel:77, weak:['potente','tanque','pensador'],          ab:'aire',   ref:{t:'atq',v:15}},
+  guti:    {cls:'ligero',   atq:40,def:10,vel:77, weak:['potente','tanque','pensador'],          ab:'aire',   ref:{t:'atq',v:10}},
   lucciano:{cls:'fuerte',   atq:35,def:15,vel:109, weak:['genio','pensador','ágil','velocista'],  ab:'bombeo', ref:{t:'vida',v:1}},
   camela:  {cls:'tanque',   atq:20,def:15,vel:65, weak:['ágil','ligero','potente','velocista'],  ab:'triste', ref:{t:'cura',v:30}},
   sebas:   {cls:'fuerte',   atq:40,def:15,vel:15, weak:['genio','pensador','ágil','velocista'],  ab:'fallo',  ref:{t:'cura',v:45}},
@@ -17,7 +17,7 @@ const K = {
 };
 // tgt: enemy | self | foes (todos los rivales) | auto (el más sano) ; pasiva: no se activa
 const AB = {
-  aire:{tgt:'self',v:30,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
+  aire:{tgt:'self',v:10,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
   piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:3,atq:45},
   reels:{tgt:'enemy',n:3}, grito:{tgt:'enemy',v:45}, aguante:{pas:1,atq:15,min:30,cura:25}, iq:{tgt:'foes',v:10},
 };
@@ -27,7 +27,7 @@ const R = {hp:100, min:5, weak:1.5, revive:30, low:40}; // low: con menos vida q
 function die(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCodeAt(0),2654435761)>>>0;h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;return((h^h>>>16)>>>0)/4294967296}
 function fighter(id,side,seed){
   const rnd=(a,b,s,k)=>a+s*Math.floor(die(seed,id+k)*((b-a)/s+1));
-  const k=K[id], c={id,side,hp:R.hp,atq:k.atq,def:k.def,vel:k.vel,ab:k.ab,used:false,buffs:[],freeze:0,imm:0,gone:false,extra:0,esq:0,vida:0,low:false,burst:0,bt:0,again:false,done:false,ex:false,alive:true};
+  const k=K[id], c={id,side,hp:R.hp,atq:k.atq,def:k.def,vel:k.vel,ab:k.ab,used:false,buffs:[],freeze:0,imm:0,gone:false,esq:0,vida:0,low:false,burst:0,bt:0,done:false,alive:true};
   if(id==='luis'){c.atq=rnd(5,35,5,'a');c.def=rnd(0,20,5,'d');c.vel=rnd(3,103,10,'v')}   // terminan en 3 y en 8: nadie más tiene esas
   if(id==='diego')c.vel=rnd(8,98,10,'v');          // velocidades, así que nunca hay empates
   return c;
@@ -81,7 +81,7 @@ function attack(s,a,t,ev){
   const ti=s.f.indexOf(t); ev.push({e:'hit',a:s.f.indexOf(a),t:ti});
   if(t.imm>0){ev.push({e:'block',t:ti});return}
   if(t.ab==='iq'&&!t.iqv&&K[a.id].cls==='fuerte'){t.iqv=true;ev.push({e:'block',t:ti});return}
-  if(t.ab==='piscinazo'&&!t.used){t.pis=(t.pis||0)+1;t.used=t.pis>=AB.piscinazo.n;t.extra++;ev.push({e:'block',t:ti,ab:1});return}
+  if(t.ab==='piscinazo'&&!t.used){t.pis=(t.pis||0)+1;t.used=t.pis>=AB.piscinazo.n;t.burst++;t.bt=++s.bn;ev.push({e:'block',t:ti,ab:1});return}
   if(t.esq>0){t.esq--;ev.push({e:'block',t:ti});return}
   hurt(s,t,raw(a,t,st(a,'atq')),ev);
 }
@@ -114,7 +114,7 @@ function next(s,ev){
   if(p){
     for(const b of p.buffs)b.n--; p.buffs=p.buffs.filter(b=>b.n>0);
     if(p.imm>0&&--p.imm===0&&p.gone&&p.alive){kill(s,p,ev);if(check(s,ev))return}
-    if(!wasB){if(p.alive&&p.extra>0&&!p.ex&&!p.freeze){p.extra--;p.ex=p.again=true}else p.done=true}
+    if(!wasB)p.done=true;
   }
   for(;;){ // turnos inmediatos: primero el último que los activó
     const c=s.f.filter(c=>c.alive&&c.burst>0).sort((a,b)=>b.bt-a.bt)[0]; if(!c)break;
@@ -122,10 +122,9 @@ function next(s,ev){
     if(c.freeze>0){c.freeze--;ev.push({e:'skip',t:i,n:c.freeze});continue}
     s.b=true;s.cur=i;ev.push({e:'turn',t:i,extra:1});return;
   }
-  const ag=s.f.find(c=>c.again); if(ag){ag.again=false;if(ag.alive){s.cur=s.f.indexOf(ag);ev.push({e:'turn',t:s.cur,extra:1});return}}
   for(let g=0;g<400;g++){
     let q=s.f.filter(c=>c.alive&&!c.done);
-    if(!q.length){s.round++;if(s.round>60){s.win=2;ev.push({e:'end',w:2});return}for(const c of s.f){c.done=false;c.ex=false}continue}
+    if(!q.length){s.round++;if(s.round>60){s.win=2;ev.push({e:'end',w:2});return}for(const c of s.f)c.done=false;continue}
     const m=Math.max(...q.map(c=>st(c,'vel')));q=q.filter(c=>st(c,'vel')===m);
     const c=q.sort((a,b)=>a.id<b.id?-1:1)[0];
     if(c.freeze>0){c.freeze--;c.done=true;ev.push({e:'skip',t:s.f.indexOf(c),n:c.freeze});continue}
@@ -158,7 +157,7 @@ function value(s,side){
     const kill=Math.max(...F.map(t=>Math.min(1,raw(c,t,st(c,'atq'))/t.hp)));
     let life=(c.hp+c.vida*R.revive+c.esq*inn+(c.ab==='piscinazo'&&!c.used?inn*(AB.piscinazo.n-(c.pis||0)):0))/Math.max(8,inn);
     if(c.imm>0)life=c.gone?c.imm*.9:life+c.imm*.5;
-    let u=(12+out+10*kill)*Math.min(6,Math.sqrt(life)*1.9)+out*(c.extra+c.burst)*.75-out*c.freeze*.9+st(c,'vel')*.08;
+    let u=(12+out+10*kill)*Math.min(6,Math.sqrt(life)*1.9)+out*c.burst*.75-out*c.freeze*.9+st(c,'vel')*.08;
     if(!c.used&&!AB[c.ab].pas)u+=c.ab==='triste'||c.ab==='borra'?26:18;
     v+=(c.side===side?1:-1)*(u+22);
   }
@@ -186,7 +185,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[b]-rate[a]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:55,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:48,camela:48,diego:47,claudio:45};
+const RATE={palma:55,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:47,camela:48,diego:47,claudio:47};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200
