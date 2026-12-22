@@ -1,0 +1,8 @@
+{"rules":{
+  "q":{"$v":{".read":true,".write":true,".validate":"$v.length<20 && newData.hasChildren(['id','at'])",
+    "id":{".validate":"newData.isString() && newData.val().length<48"},"at":{".validate":"newData.isNumber()"},"$o":{".validate":false}}},
+  "r":{"$r":{".read":"$r.length>=20",".write":"$r.length>=20 && $r.length<48",
+    "a":{".validate":"newData.isString() && newData.val().length<200"},"b":{".validate":"newData.isString() && newData.val().length<200"},
+    "xa":{".validate":"newData.isBoolean()"},"xb":{".validate":"newData.isBoolean()"},
+    "m":{"$m":{".validate":"newData.isString() && newData.val().length<300"}},"$o":{".validate":false}}}
+}}
