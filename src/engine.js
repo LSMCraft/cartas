@@ -1,6 +1,6 @@
 // Reglas puras: sin DOM. La usan la página y el simulador.
 const K = {
-  guti:    {cls:'ligero',   atq:40,def:10,vel:77, weak:['potente','tanque','pensador'],          ab:'aire',   ref:{t:'atq',v:10}},
+  guti:    {cls:'ligero',   atq:25,def:10,vel:77, weak:['potente','tanque','pensador'],          ab:'aire',   ref:{t:'atq',v:15}},
   lucciano:{cls:'fuerte',   atq:35,def:15,vel:109, weak:['genio','pensador','ágil','velocista'],  ab:'bombeo', ref:{t:'vida',v:1}},
   camela:  {cls:'tanque',   atq:20,def:15,vel:65, weak:['ágil','ligero','potente','velocista'],  ab:'triste', ref:{t:'cura',v:30}},
   sebas:   {cls:'fuerte',   atq:40,def:15,vel:15, weak:['genio','pensador','ágil','velocista'],  ab:'fallo',  ref:{t:'cura',v:45}},
@@ -17,7 +17,7 @@ const K = {
 };
 // tgt: enemy | self | foes (todos los rivales) | auto (el más sano) ; pasiva: no se activa
 const AB = {
-  aire:{tgt:'self',v:10,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
+  aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
   piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:3,atq:45},
   reels:{tgt:'enemy',n:3}, grito:{tgt:'enemy',v:45}, aguante:{pas:1,atq:15,min:30,cura:25}, iq:{tgt:'foes',v:10},
 };
@@ -185,7 +185,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[b]-rate[a]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:55,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:47,camela:48,diego:47,claudio:47};
+const RATE={palma:55,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200
