@@ -85,7 +85,7 @@ for n in NS:
         m=np.zeros((760,640),np.float32); m[274:338,26:160]=1; m=cv2.GaussianBlur(m,(0,0),2)[...,None]; c[...,:3]=(c[...,:3]*(1-m)+blank*m).astype(np.uint8)
     elif n in REF: erase(c,REF[n],n in('luis','marquina'))
     if n=='tio': erase(c,(20,276,150,436))
-    W=dict(camela=(18,328,152,428),sebas=(27,334,168,436),rodrigo=(32,334,122,402),pato=(16,332,152,428)).get(n)
+    W=dict(camela=(18,328,152,428),sebas=(27,334,168,436),rodrigo=(32,334,122,402),pato=(16,332,152,428),santiago=(54,322,186,426)).get(n)
     if W: erase(c,W)                               # "defensa" pasa a ser "vida"
     C[n]=c; wr('c_'+n,c)
 json.dump(dict(figs=figs,sizes=sizes,per=per),open(f"{OUT}/meta.json","w"))

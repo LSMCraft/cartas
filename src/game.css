@@ -87,3 +87,14 @@ body{background:#a39b8f;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #lv{width:230px;height:30px;accent-color:#2a2927;cursor:pointer}#wait p{font-size:44px}
 #x{position:fixed;right:2px;top:0;font:400 20px/1 Mano;color:#3d3b39;background:none;border:0;padding:8px 12px;cursor:pointer;display:none;z-index:85}#x.on{display:block}
 #ck{position:fixed;left:50%;top:10px;transform:translateX(-50%);font-size:38px;color:#d5281c;z-index:86;pointer-events:none}
+#chat{position:fixed;left:10px;bottom:10px;width:min(300px,calc(100vw - 20px));display:none;z-index:88;pointer-events:none}#chat.on{display:block}
+#chat form{display:flex;gap:8px}#cb{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:#2a2927;color:#fff;padding:10px;cursor:pointer;pointer-events:auto}#cb svg{display:block}
+#chat input,#log{visibility:hidden}.open input,.open #log{visibility:visible!important;pointer-events:auto}
+#chat input{flex:1;min-width:0;font:400 20px Mano;color:#3d3b39;background:#fff;border:2px solid #2a2927;border-radius:12px;padding:0 12px;outline:none;user-select:text;-webkit-user-select:text}
+#log{display:flex;flex-direction:column;gap:5px;max-height:34vh;overflow-y:auto;margin-bottom:8px}#log p:first-child{margin-top:auto}
+#log p,#bub{align-self:flex-start;max-width:88%;font-size:20px;line-height:1.15;padding:6px 12px 7px;border-radius:12px;background:#fff;color:#3d3b39;overflow-wrap:anywhere;box-shadow:0 2px 5px rgba(40,30,15,.3)}
+#log p.yo{align-self:flex-end;background:#2a2927;color:#fff}
+#bub{position:fixed;left:14px;top:10px;max-width:min(320px,80vw);display:none;z-index:87;cursor:pointer}#bub.on{display:block}
+.nom{position:absolute;left:-20%;right:-20%;bottom:calc(100% + 1*var(--u,1px));text-align:center;font-size:calc(18*var(--u,1px)*var(--k,1));line-height:1.05;color:#2b2927;white-space:nowrap;pointer-events:none;transition:transform .22s}
+.act .nom{transform:translateY(calc(-13*var(--u)))}.down .nom{display:none}
+#zoom .nom{bottom:calc(100% + 4px);font-size:30px;color:#fff}

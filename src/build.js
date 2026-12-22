@@ -6,7 +6,7 @@ for(const id in meta.figs)c+=`.c_${id}{background-image:${img('c_'+id)}}.f_${id}
 for(const n of['b_verde','b_negro','q_luis','q_diego'])c+=`.${n}{background-image:${img(n)}}`;
 const nm={v:'vida',t:'turnos',e:'extra','+':'mas','-':'menos','x':'por'},w={'+':.62,x:.62,'-':.23};
 for(const ch in meta.sizes){if(ch[0]==='q')continue;const[a,h]=meta.sizes[ch],k=nm[ch]||ch,H=w[ch]||1;c+=`.g_${k}{height:${H}em;width:${(a/h*H).toFixed(3)}em;-webkit-mask-image:${img('d_'+k)};mask-image:${img('d_'+k)}}`}
-const eng=rd('engine.js').replace(/\nif\(typeof module[^\n]*/,'').replace(/\r/g,''),ver=require('crypto').createHash('sha1').update(eng).digest('hex').slice(0,10); // versiones distintas no se emparejan
+const eng=rd('engine.js').replace(/\nif\(typeof module[^\n]*/,'').replace(/\r/g,''),ver=require('crypto').createHash('sha1').update('chat1'+eng).digest('hex').slice(0,10); // versiones distintas no se emparejan
 const safe=t=>t.replace(/<\/script/gi,'<\\/script'),js=`"use strict";const META=${JSON.stringify({figs:meta.figs,sizes:meta.sizes})},VER="${ver}",CFG=${rd('firebase.config.json').trim()},ENGINE=${JSON.stringify(eng)};\n`+eng+'\n'+rd('game.js');
 const lib=rd('lib/firebase-app-compat.js')+'\n'+rd('lib/firebase-database-compat.js');
 const out=rd('index.html').replace('/*CSS*/',()=>rd('game.css')+c).replace('/*LIB*/',()=>safe(lib.replace(/\/\/# sourceMappingURL[^\n]*/g,''))).replace('/*JS*/',()=>safe(`(()=>{${js}})()`));
