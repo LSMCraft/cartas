@@ -290,6 +290,29 @@ async function board(){
 }
 setInterval(()=>{if(phase==='menu'&&!document.hidden)board()},30000);
 
+/* ---------- catálogo ---------- */
+// Los datos se piden solo al entrar, y son de las reglas actuales: tras un cambio de balance empiezan de cero.
+let CT=null,ctAt=0;
+function stats(d){
+  const T=Object.fromEntries(IDS.map(i=>[i,{n:0,w:0}]));let n=0;
+  for(const x of Object.values(d||{})){let p;try{p=JSON.parse(x.j)}catch(_){continue}if(p.v!==VER||!Array.isArray(p.la)||!Array.isArray(p.lb))continue;n++;
+    [p.la,p.lb].forEach((l,s)=>l.forEach(i=>{if(T[i]){T[i].n++;T[i].w+=p.w===2?.5:p.w===s?1:0}}))}
+  return{n,T};
+}
+function catalog(){
+  const has=CT&&CT.n,v=i=>has?(CT.T[i].w+5)/(CT.T[i].n+10):0,l=IDS.slice().sort((a,b)=>v(b)-v(a)||(has?CT.T[b].n-CT.T[a].n:0)); // con pocas partidas pesa menos
+  $('#cn').textContent=CT?CT.n+(CT.n===1?' partida':' partidas'):'';
+  $('#cg').innerHTML=l.map((id,k)=>{const c=has&&CT.T[id],u=c?Math.round(100*c.n/CT.n):null,w=c&&c.n?Math.round(100*c.w/c.n):null,f=(t,x,m)=>`<div class="bar2 ${m}"><u style="width:${x||0}%"></u></div><p>${t}<span>${x===null?'–':x+'%'}</span></p>`;
+    return `<button data-id="${id}" aria-label="${nom(id)}"><h3>${has?`<i>${k+1}</i>`:''}${nom(id)}</h3><div class="cd">${front(id)}</div>${f('Uso',u,'us')}${f('Gana',w,'ga')}</button>`}).join('');
+  for(const b of document.querySelectorAll('#cg button'))b.querySelector('.nums').innerHTML=nums(b.dataset.id);
+}
+async function openCat(){
+  $('#menu').className='on cat';$('#x').textContent='✕';$('#x').classList.add('on');catalog();$('#cat').scrollTop=0;
+  if(Date.now()-ctAt<30000)return;
+  try{const d=await api('/s.json?orderBy="t"&limitToLast=500');CT=stats(d);ctAt=Date.now();if($('#menu').classList.contains('cat'))catalog()}catch(_){}
+}
+$('#ct').onclick=openCat;$('#cg').onclick=e=>{const b=e.target.closest('button');if(b)zoom(b.dataset.id)};
+
 /* ---------- en línea ---------- */
 let DB,bye=Promise.resolve();const idle=()=>bye.then(()=>{if(DB&&phase==='menu'&&!tok)DB.goOffline()}); // se desconecta solo cuando ya salió el último mensaje
 const db=()=>{if(!DB){firebase.initializeApp(CFG);DB=firebase.database()}else DB.goOnline();return DB};
@@ -362,11 +385,11 @@ async function ready(){
   M.la=a;M.lb=b;S=newGame(a.slice(0,3),b.slice(0,3),a.slice(3),b.slice(3),M.seed);for(const c of S.f)C[c.id].hp=100;
   phase='play';busy=true;snd('slide');draw();await wait(900);if(me!==run)return;next(S,[]);busy=false;draw();step();
 }
-// Datos de cada partida en línea, sin nombres, vista desde el anfitrión: s/<sala>. La escriben los dos y vale la primera. Con semilla y jugadas se puede repetir entera.
+// Datos de cada partida en línea, sin nombres, vista desde el anfitrión: s/<media sala>. La escriben los dos y vale la primera. Con semilla y jugadas se puede repetir entera.
 function record(w,left){
   if(!M.net||!S)return;const h=M.net.host,yo=[Math.round(M.yo.r),Math.round(M.yo.rd)],el=[Math.round(M.foe.r),Math.round(M.foe.rd)];
   const j=JSON.stringify({v:VER,a:h?yo:el,b:h?el:yo,f:M.first===h?0:1,d:M.picks,la:h?M.la:M.lb,lb:h?M.lb:M.la,s:M.seed,m:M.log,n:S.round,w:w===2||h?w:1-w,q:left?1:0});
-  api('/s/'+M.net.id+'.json?print=silent',{method:'PUT',keepalive:true,body:JSON.stringify({j,t:{'.sv':'timestamp'}})}).catch(()=>{});
+  api('/s/'+M.net.id.slice(0,12)+'.json?print=silent',{method:'PUT',keepalive:true,body:JSON.stringify({j,t:{'.sv':'timestamp'}})}).catch(()=>{});
 }
 // w: 0 gané, 1 perdí, 2 empate, -1 se cortó (no cuenta). left: el rival se fue
 async function finish(w,left){
@@ -430,7 +453,7 @@ $('#on').onclick=online;$('#vs').onclick=vsBot;
 $('#cx').onclick=()=>{if(tok){tok.off=true;if(tok.stop)tok.stop()}menu()};
 $('#again').onclick=e=>{e.stopPropagation();if(M.net){wipe();M=null;tags();online()}else vsBot()};
 $('#back').onclick=e=>{e.stopPropagation();menu()};
-$('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(x.textContent==='✕'){x.textContent='¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
+$('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(phase==='menu')return menu();if(x.textContent==='✕'){x.textContent='¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
   if(M&&!M.done){M.done=true;if(M.net){record(1,1);M.net.end({bye:1});rate(M.foe,0)}}menu()};
 addEventListener('resize',()=>{size();draw()});
 if(A.pend)rate(A.pend,0); // cerró la página a mitad de una partida en línea

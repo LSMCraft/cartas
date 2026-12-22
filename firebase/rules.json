@@ -4,7 +4,7 @@
     "rd":{".validate":"newData.isNumber() && newData.val()>=30 && newData.val()<=350"},"p":{".validate":"newData.isNumber()"},"t":{".validate":"newData.val()===now"},"$o":{".validate":false}}},
   "k":{"$i":{".write":"$i.length===24 && newData.exists() && (!data.exists() || data.child('s').val()===newData.child('s').val())",".validate":"newData.hasChildren(['s','t'])",
     "s":{".validate":"newData.isString() && newData.val().length===32"},"t":{".validate":"newData.val()===now"},"$o":{".validate":false}}},
-  "s":{"$i":{".write":"!data.exists() && newData.exists() && root.child('r').child($i).exists()",".validate":"newData.hasChildren(['j','t'])",
+  "s":{".read":true,".indexOn":["t"],"$i":{".write":"$i.length===12 && !data.exists() && newData.exists()",".validate":"newData.hasChildren(['j','t'])",
     "j":{".validate":"newData.isString() && newData.val().length<3000"},"t":{".validate":"newData.val()===now"},"$o":{".validate":false}}},
   "q":{"$v":{".read":true,".write":true,".validate":"$v.length<20 && newData.hasChildren(['id','at'])",
     "id":{".validate":"newData.isString() && newData.val().length<48"},"at":{".validate":"newData.isNumber()"},"$o":{".validate":false}}},
