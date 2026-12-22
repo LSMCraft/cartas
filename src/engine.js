@@ -35,8 +35,7 @@ function fighter(id,side,seed){
 const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0)=>({seed,f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],cur:-1,round:1,win:-1,b:false,bn:0});
 const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
 const guess=s=>{const n=clone(s);n.seed=Math.random()*4294967296>>>0;return n}; // para pensar sin ver lo que aún no salió
-const st=(c,k)=>{let v=c[k];for(const b of c.buffs)v+=b[k]||0;
-  return Math.max(0,v)};
+const st=(c,k)=>{let v=c[k];for(const b of c.buffs)v+=b[k]||0;return v};
 const isWeak=(t,a)=>K[t.id].weak.includes(K[a.id].cls);
 const foes=(s,c)=>s.f.filter(x=>x.alive&&x.side!==c.side), mates=(s,c)=>s.f.filter(x=>x.alive&&x.side===c.side);
 const blocked=(a,t)=>t.imm>0||t.esq>0||(t.ab==='piscinazo'&&!t.used)||(t.ab==='iq'&&!t.iqv&&K[a.id].cls==='fuerte');
@@ -96,8 +95,8 @@ function cast(s,c,t,ev){
     case'atrapa':c.ab=t.ab;c.used=false;t.used=true;t.ab='atrapa';ev.push({e:'steal',a:ci,t:ti});return false;
     case'libro':hurt(s,t,A.v,ev);c.def=1;break;
     case'grito':hurt(s,t,A.v,ev);break;
-    case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def=Math.max(0,x.def-A.v);break;
-    case'iq':for(const x of foes(s,c))if(x.imm<=0)x.def=Math.max(0,x.def-A.v);break;
+    case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def-=A.v;break;
+    case'iq':for(const x of foes(s,c))if(x.imm<=0)x.def-=A.v;break;
     case'inmune':c.imm=A.n+1;c.gone=true;c.atq+=A.atq;break;
     case'reels':t.freeze+=A.n;break;
   }
