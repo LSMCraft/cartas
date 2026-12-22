@@ -13,7 +13,7 @@ const K = {
   diego:   {cls:'pensador', atq:30,def:0,vel:0,  weak:['genio','pensador','potente'],           ab:'reels',  ref:{t:'turno',v:3}},
   pato:    {cls:'pensador', atq:20,def:25,vel:60, weak:['genio','pensador','tanque'],            ab:'grito',  ref:{t:'cura',v:30}},
   santiago:{cls:'tanque',   atq:30,def:15,vel:12, weak:['potente','velocista','ágil'],           ab:'aguante',ref:{t:'cura',v:30}},
-  palma:   {cls:'genio',    atq:30,def:10,vel:67, weak:['pensador','genio'],                     ab:'iq',     ref:{t:'turno',v:2}},
+  palma:   {cls:'genio',    atq:30,def:0,vel:67, weak:['pensador','genio'],                     ab:'iq',     ref:{t:'turno',v:2}},
 };
 // tgt: enemy | self | foes (todos los rivales) | auto (el más sano) ; pasiva: no se activa
 const AB = {
@@ -184,7 +184,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[b]-rate[a]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:55,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47};
+const RATE={palma:52,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200

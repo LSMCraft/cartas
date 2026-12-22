@@ -266,6 +266,8 @@ function glicko(r,rd,R,RD,s){
   return[Math.max(100,r+Q/inv*g*(s-E)),Math.max(45,Math.sqrt(1/inv))];
 }
 function rate(foe,s){const b=Math.round(A.r);[A.r,A.rd]=glicko(A.r,rdNow(),foe.r,foe.rd,s);A.t=Date.now();A[s===1?'w':s===0?'l':'d']++;delete A.pend;save();publish();return Math.round(A.r)-b}
+const ABORT=5; // irse sin haber elegido ninguna carta: no cuenta como derrota, solo resta esto
+function abort(){const b=Math.round(A.r);A.r=Math.max(100,A.r-ABORT);delete A.pend;save();publish();return Math.round(A.r)-b}
 const elo=(r,rd)=>Math.round(r)+(rd>110?'?':'');
 
 /* ---------- ranking ---------- */
@@ -342,8 +344,8 @@ async function seek(tok){
 }
 function channel(r,me,foe,seed){
   const ot=me==='a'?'b':'a',box=[];let wake=null,gone=null,over=false,live=true,fin=false,quit=false;const N={id:r.key,foe,seed,host:me==='a',onbye:null,live:()=>live};
-  const left=()=>{if(!over&&!fin&&N.onbye)N.onbye()};
-  r.child('m').on('child_added',v=>{let o;try{o=JSON.parse(v.val())}catch(_){return}if(o.f===me)return;if(typeof o.c==='string'){if(N.onchat)N.onchat(o.c.slice(0,80));return}if(o.q){quit=true;return}if(over)return;if(o.bye)return left();if(o.fin){fin=true;return}if(wake){const w=wake;wake=null;w(o)}else box.push(o)});
+  const left=ab=>{if(!over&&!fin&&N.onbye)N.onbye(ab)};
+  r.child('m').on('child_added',v=>{let o;try{o=JSON.parse(v.val())}catch(_){return}if(o.f===me)return;if(typeof o.c==='string'){if(N.onchat)N.onchat(o.c.slice(0,80));return}if(o.q){quit=true;return}if(over)return;if(o.bye)return left(!!o.ab);if(o.fin){fin=true;return}if(wake){const w=wake;wake=null;w(o)}else box.push(o)});
   const mx=r.child('x'+me),con=DB.ref('.info/connected');
   con.on('value',v=>{live=!!v.val();if(live&&!over){mx.onDisconnect().set(true);mx.set(false)}});
   r.child('x'+ot).on('value',v=>{clearTimeout(gone);if(v.val()===true)gone=setTimeout(()=>{quit=true;left()},20000)}); // 20 s para volver si se cae la señal
@@ -364,7 +366,7 @@ let WK;const brain=(s,l)=>new Promise(r=>{try{WK=WK||new Worker(URL.createObject
 
 /* ---------- partida ---------- */
 let M=null;
-function choose(id){if(phase!=='draft'||turn!==0||busy)return;disarm();if(M.net)M.net.send({p:id});mine.push(id);M.picks.push(id);snd('slide');advance()}
+function choose(id){if(phase!=='draft'||turn!==0||busy)return;disarm();if(M.net){M.net.send({p:id});if(A.pend&&A.pend.ab){delete A.pend.ab;save()}}mine.push(id);M.picks.push(id);snd('slide');advance()}
 async function advance(){
   const me=run,n=mine.length+theirs.length;
   if(n===10){busy=true;draw();await wait(650);if(me!==run)return;busy=false;lines=[null,null,null];phase='line';draw();arm(75,()=>{lines=lineup(mine,RATE)[0];ready()});return}
@@ -391,14 +393,14 @@ function record(w,left){
   const j=JSON.stringify({v:VER,a:h?yo:el,b:h?el:yo,f:M.first===h?0:1,d:M.picks,la:h?M.la:M.lb,lb:h?M.lb:M.la,s:M.seed,m:M.log,n:S.round,w:w===2||h?w:1-w,q:left?1:0});
   api('/s/'+M.net.id.slice(0,12)+'.json?print=silent',{method:'PUT',keepalive:true,body:JSON.stringify({j,t:{'.sv':'timestamp'}})}).catch(()=>{});
 }
-// w: 0 gané, 1 perdí, 2 empate, -1 se cortó (no cuenta). left: el rival se fue
-async function finish(w,left){
+// w: 0 gané, 1 perdí, 2 empate, -1 se cortó (no cuenta). left: alguien se fue; ab: se fue sin haber elegido nada
+async function finish(w,left,ab=!!left&&(w?mine:theirs).length===0){
   if(!M||M.done)return;M.done=true;if(w>=0)record(w,left);disarm();if(left||w<0)run++;const me=run;busy=true;focus=null;shut();
   if(M.net)M.net.end(w<0?{bye:1}:{fin:1});
-  const d=w<0||!M.net?(delete A.pend,save(),0):rate(M.foe,w===0?1:w===1?0:.5);
+  const d=ab&&w===1?abort():w<0||ab||!M.net?(delete A.pend,save(),0):rate(M.foe,w===0?1:w===1?0:.5);
   if(S){phase='end';S.f.forEach(c=>C[c.id].hp=Math.max(0,c.hp))}else phase='off';
   draw();tags();$('#x').classList.remove('on');
-  $('#end p').textContent=w<0?'Se cortó':left&&w===0?'Se fue':['Ganaste','Perdiste','Empate'][w];
+  $('#end p').textContent=w<0?'Se cortó':ab?'Cancelada':left&&w===0?'Se fue':['Ganaste','Perdiste','Empate'][w];
   $('#dl').innerHTML=!M.net?'':num(Math.round(A.r))+(d?num((d>0?'+':'')+d,d>0?COL.verde:COL.rojo):'');
   await wait(500);if(me===run)$('#end').classList.add('on');
 }
@@ -408,7 +410,7 @@ function wipe(){if(M&&M.net)M.net.close();chatOff();run++;disarm();shut();$('#en
 function start(m){
   wipe();M=m;M.picks=[];M.log='';M.yo={r:A.r,rd:rdNow()};$('#menu').className='';$('#x').classList.add('on');$('#x').textContent='✕';
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
-  if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd};save();m.net.onbye=()=>finish(0,1);m.net.onchat=t=>say(t,0);$('#chat').classList.add('on')}
+  if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);$('#chat').classList.add('on')}
   order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();
   for(const id of order){C[id]=make(id);C[id].e.style.transition='none';put(id,G.DW/2,-G.ch,.7,0)}desk.offsetWidth;
   order.forEach((id,i)=>{C[id].e.style.transition='';C[id].e.style.transitionDelay=i*35+'ms'});setTimeout(()=>{for(const id in C)C[id].e.style.transitionDelay=''},900);advance();
@@ -453,8 +455,9 @@ $('#on').onclick=online;$('#vs').onclick=vsBot;
 $('#cx').onclick=()=>{if(tok){tok.off=true;if(tok.stop)tok.stop()}menu()};
 $('#again').onclick=e=>{e.stopPropagation();if(M.net){wipe();M=null;tags();online()}else vsBot()};
 $('#back').onclick=e=>{e.stopPropagation();menu()};
-$('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(phase==='menu')return menu();if(x.textContent==='✕'){x.textContent='¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
-  if(M&&!M.done){M.done=true;if(M.net){record(1,1);M.net.end({bye:1});rate(M.foe,0)}}menu()};
+$('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(phase==='menu')return menu();if(x.textContent==='✕'){x.textContent=M&&M.net&&!mine.length?'¿Salir? −'+ABORT:'¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
+  if(M&&!M.done){M.done=true;if(M.net){const ab=!mine.length;record(1,1);M.net.end(ab?{bye:1,ab:1}:{bye:1});ab?abort():rate(M.foe,0)}}menu()};
 addEventListener('resize',()=>{size();draw()});
-if(A.pend)rate(A.pend,0); // cerró la página a mitad de una partida en línea
+addEventListener('beforeunload',e=>{if(M&&!M.done){e.preventDefault();e.returnValue=''}});
+if(A.pend)A.pend.ab?abort():rate(A.pend,0); // cerró la página a mitad de una partida en línea
 size();/*BOOT*/document.fonts.ready.then(menu);

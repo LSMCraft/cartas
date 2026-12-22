@@ -1,5 +1,5 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#a39b8f;font-family:Mano,cursive;color:#3d3b39;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #scene{position:fixed;inset:0;perspective:1500px;perspective-origin:50% 40%;overflow:hidden}
 #desk{position:absolute;left:50%;top:50%;transform-origin:50% 50%;border-radius:30px;background:#ece7dc;
