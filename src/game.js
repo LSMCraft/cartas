@@ -93,14 +93,14 @@ function draw(){
       cls(id,'pool',turn===0&&!busy);put(id,DW/2+(col-(cnt-1)/2)*cw*s*1.07,DH*(land?.345+row*.31:.5)+(land?0:(row-1.5)*ch*s*1.18),s,C[id].rot,5);
     });
   }
-  if(phase==='line'){
+  if(phase==='line'){$('#go').classList.toggle('ok',busy);
     slots.forEach((e,i)=>{e.classList.add('on');e.style.transform=`translate(${DW/2+(i-1)*cw*1.2}px,${DH*(land?.3:.24)}px)`});
     $('#go').style.left=DW/2+(land?cw*2.35:0)+'px';$('#go').style.top=DH*(land?.3:.44)+'px';
     for(const id of order){
       const a=mine.indexOf(id),b=theirs.indexOf(id),l=lines.indexOf(id);
       if(b>=0){put(id,DW/2+(b-2)*cw*.7,-ch*.28,.62,0,2);cls(id,'down',true)}
       else if(l>=0)put(id,DW/2+(l-1)*cw*1.2,DH*(land?.3:.24),1,C[id].rot*.4,6);
-      else if(a>=0){cls(id,'hand',true);if(land)put(id,DW/2+(a-2)*cw*1.1,DH*.74,1,C[id].rot,5);else put(id,DW/2+((a<3?a:a-3)-(a<3?1:.5))*cw*1.13,DH*(a<3?.61:.83),1,C[id].rot,5)}
+      else if(a>=0){cls(id,'hand',!busy);if(land)put(id,DW/2+(a-2)*cw*1.1,DH*.74,1,C[id].rot,5);else put(id,DW/2+((a<3?a:a-3)-(a<3?1:.5))*cw*1.13,DH*(a<3?.61:.83),1,C[id].rot,5)}
       else put(id,DW*1.4,DH*.5,.8,30,1,0);
     }
   }else slots.forEach((e,i)=>{const p=slotXY(0,i);e.classList.toggle('on',phase==='play'&&!land&&S.cur===i);if(phase==='play')e.style.transform=`translate(${p[0]}px,${p[1]}px)`});
@@ -234,7 +234,7 @@ function mv(x){if(M.net)M.net.send({k:x.k,t:x.t,h:chk()});disarm();shut();play(x
 function tap(id){
   if(phase==='draft'){zoom(id,turn===0&&!busy&&!mine.includes(id)&&!theirs.includes(id));return}
   if(phase==='line'){
-    if(!mine.includes(id))return;const l=lines.indexOf(id);if(l>=0)lines[l]=null;else{const f=lines.indexOf(null);if(f<0)return zoom(id);lines[f]=id}snd('slide');draw();return}
+    if(busy||!mine.includes(id))return;const l=lines.indexOf(id);if(l>=0)lines[l]=null;else{const f=lines.indexOf(null);if(f<0)return zoom(id);lines[f]=id}snd('slide');draw();return}
   if(phase!=='play')return;
   if(busy)return zoom(id);
   const t=fi(id);
@@ -345,7 +345,7 @@ async function seek(tok){
 function channel(r,me,foe,seed){
   const ot=me==='a'?'b':'a',box=[];let wake=null,gone=null,over=false,live=true,fin=false,quit=false;const N={id:r.key,foe,seed,host:me==='a',onbye:null,live:()=>live};
   const left=ab=>{if(!over&&!fin&&N.onbye)N.onbye(ab)};
-  r.child('m').on('child_added',v=>{let o;try{o=JSON.parse(v.val())}catch(_){return}if(o.f===me)return;if(typeof o.c==='string'){if(N.onchat)N.onchat(o.c.slice(0,80));return}if(o.q){quit=true;return}if(over)return;if(o.bye)return left(!!o.ab);if(o.fin){fin=true;return}if(wake){const w=wake;wake=null;w(o)}else box.push(o)});
+  r.child('m').on('child_added',v=>{let o;try{o=JSON.parse(v.val())}catch(_){return}if(o.f===me)return;if(typeof o.c==='string'){if(N.onchat)N.onchat(o.c.slice(0,80));return}if(o.q){quit=true;return}if(over)return;if(o.bye)return left(!!o.ab);if(o.fin){fin=true;return}if(o.l&&N.onl)N.onl();if(wake){const w=wake;wake=null;w(o)}else box.push(o)});
   const mx=r.child('x'+me),con=DB.ref('.info/connected');
   con.on('value',v=>{live=!!v.val();if(live&&!over){mx.onDisconnect().set(true);mx.set(false)}});
   r.child('x'+ot).on('value',v=>{clearTimeout(gone);if(v.val()===true)gone=setTimeout(()=>{quit=true;left()},20000)}); // 20 s para volver si se cae la señal
@@ -379,13 +379,13 @@ async function advance(){
 }
 $('#go').addEventListener('click',e=>{e.stopPropagation();ready()});
 async function ready(){
-  if(phase!=='line'||busy||lines.includes(null))return;const me=run;disarm();const a=[...lines,...mine.filter(i=>!lines.includes(i))];let b;
+  if(phase!=='line'||busy||lines.includes(null))return;const me=run;disarm();const a=[...lines,...mine.filter(i=>!lines.includes(i))];let b;busy=true;draw();
   if(M.net){
-    busy=true;draw();M.net.send({l:a});b=(await recv()).l;if(me!==run)return;
+    M.net.send({l:a});b=(await recv()).l;if(me!==run)return;
     if(!Array.isArray(b)||b.length!==5||new Set(b).size!==5||!b.every(i=>theirs.includes(i)))return finish(-1);
   }else b=botLine(theirs,M.bot);
   M.la=a;M.lb=b;S=newGame(a.slice(0,3),b.slice(0,3),a.slice(3),b.slice(3),M.seed);for(const c of S.f)C[c.id].hp=100;
-  phase='play';busy=true;snd('slide');draw();await wait(900);if(me!==run)return;next(S,[]);busy=false;draw();step();
+  $('#t1').classList.remove('ok');phase='play';busy=true;snd('slide');draw();await wait(900);if(me!==run)return;next(S,[]);busy=false;draw();step();
 }
 // Datos de cada partida en línea, sin nombres, vista desde el anfitrión: s/<media sala>. La escriben los dos y vale la primera. Con semilla y jugadas se puede repetir entera.
 function record(w,left){
@@ -406,11 +406,11 @@ async function finish(w,left,ab=!!left&&(w?mine:theirs).length===0){
 }
 function tags(){for(const[k,p]of[['#t0',M&&{name:A.name,r:A.r,rd:A.rd}],['#t1',M&&M.foe]])$(k).textContent=p?p.name+(M.net?' '+elo(p.r,p.rd):''):''}
 function wipe(){if(M&&M.net)M.net.close();chatOff();run++;disarm();shut();$('#end').classList.remove('on');for(const id in C)C[id].e.remove();C={};S=null;fx.innerHTML='';mine=[];theirs=[];lines=[null,null,null];busy=false;flipped=false;focus=null;
-  document.querySelectorAll('.slot,.bench,#go').forEach(e=>e.classList.remove('on'))}
+  document.querySelectorAll('.slot,.bench,#go,#t1').forEach(e=>e.classList.remove('on','ok'))}
 function start(m){
   wipe();M=m;M.picks=[];M.log='';M.yo={r:A.r,rd:rdNow()};$('#menu').className='';$('#x').classList.add('on');$('#x').textContent='✕';
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
-  if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);$('#chat').classList.add('on')}
+  if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);m.net.onl=()=>$('#t1').classList.add('ok');$('#chat').classList.add('on')}
   order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();
   for(const id of order){C[id]=make(id);C[id].e.style.transition='none';put(id,G.DW/2,-G.ch,.7,0)}desk.offsetWidth;
   order.forEach((id,i)=>{C[id].e.style.transition='';C[id].e.style.transitionDelay=i*35+'ms'});setTimeout(()=>{for(const id in C)C[id].e.style.transitionDelay=''},900);advance();
