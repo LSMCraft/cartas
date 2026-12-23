@@ -105,9 +105,11 @@ function fondo(){
     const w=W/e/G.lejos*(land?1.35:1.2),h=H/e/G.lejos*(land?1.45:1.25)+D*.5,cv=$('#piso'),x=lienzo(cv,w,h,Math.min(dpr*e,Math.sqrt(3e6/(w*h)))),T=DW*.25,R=x.R;
     cv.style.cssText=`width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;transform:rotateX(${land?17:10}deg) translateZ(${-D}px)`;
     x.fillStyle='#cfc8bc';x.fillRect(0,0,w,h);const ox=w/2%T-T/2,oy=h/2%T-T/2;
-    for(let a=ox-T;a<w;a+=T)for(let b=oy-T;b<h;b+=T){
-      x.fillStyle=R()<.5?`rgba(255,246,228,${R()*.16})`:`rgba(92,78,60,${R()*.13})`;x.fillRect(a,b,T,T);
-      for(let i=0;i<90;i++){const q=R();x.fillStyle=q<.45?`rgba(98,86,72,${.12+R()*.3})`:q<.85?`rgba(246,238,222,${.15+R()*.35})`:`rgba(158,112,78,${.15+R()*.25})`;x.beginPath();x.ellipse(a+R()*T,b+R()*T,T*(.004+R()*.011),T*(.003+R()*.007),R()*3,0,7);x.fill()}}
+    // las motas se pintan una vez en un trozo de 4x3 losetas y se repite: una a una, un móvil lento se congelaba al abrir
+    const k=cv.width/w,mt=document.createElement('canvas'),y=lienzo(mt,4*T,3*T,k),Y0=y.R;
+    for(let i=0;i<1080;i++){const q=Y0();y.fillStyle=q<.45?`rgba(98,86,72,${.12+Y0()*.3})`:q<.85?`rgba(246,238,222,${.15+Y0()*.35})`:`rgba(158,112,78,${.15+Y0()*.25})`;y.beginPath();y.ellipse(Y0()*4*T,Y0()*3*T,T*(.004+Y0()*.011),T*(.003+Y0()*.007),Y0()*3,0,7);y.fill()}
+    for(let a=ox-T;a<w;a+=T)for(let b=oy-T;b<h;b+=T){x.fillStyle=R()<.5?`rgba(255,246,228,${R()*.16})`:`rgba(92,78,60,${R()*.13})`;x.fillRect(a,b,T,T)}
+    for(let a=ox-T;a<w;a+=4*T)for(let b=oy-T;b<h;b+=3*T)x.drawImage(mt,a,b,4*T,3*T);
     x.lineWidth=T*.012;for(const[c,o]of[['rgba(255,248,232,.35)',T*.01],['rgba(84,72,58,.55)',0]]){x.strokeStyle=c;x.beginPath();for(let a=ox;a<w;a+=T){x.moveTo(a+o,0);x.lineTo(a+o,h)}for(let b=oy;b<h;b+=T){x.moveTo(0,b+o);x.lineTo(w,b+o)}x.stroke()}
     x.fillStyle='rgba(58,60,82,.3)';x.fillRect(0,0,w,h);
     const V=[w*.9,h*.12,w*.2,h*.34];x.globalCompositeOperation='soft-light';x.sol('rgba(255,222,150,1)',T*.1,...V);x.globalCompositeOperation='source-over';x.sol('rgba(255,230,182,.42)',T*.1,...V);
