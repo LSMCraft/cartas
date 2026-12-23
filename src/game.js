@@ -265,7 +265,8 @@ $('#zoom').addEventListener('click',shut);addEventListener('keydown',e=>{if(e.ke
 
 /* ---------- cuenta ---------- */
 // U: la cuenta tal como está en u/<uid>. Sin sesión es la de invitado: las cartas básicas, contra bots y sin guardar nada.
-const invitado=()=>({n:'',t:0,a:0,s:0,w:0,l:0,d:0,k:0,bd:0,bn:0,m:BASE.slice(0,5).join(),c:Object.fromEntries(BASE.map(i=>[i,0])),v:{}});
+const alAzar=l=>l.map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); // el primer mazo de cada uno sale al azar
+const invitado=()=>({n:'',t:0,a:0,s:0,w:0,l:0,d:0,k:0,bd:0,bn:0,m:alAzar(BASE).slice(0,5).join(),c:Object.fromEntries(BASE.map(i=>[i,0])),v:{}});
 let U=invitado(),UID=null,A={bot:4};try{A={...A,...JSON.parse(localStorage.cartas3||'{}')}}catch(_){} // A: lo de este aparato
 const save=()=>{try{localStorage.cartas3=JSON.stringify(A)}catch(_){}},guardaU=()=>{try{localStorage['u_'+UID]=JSON.stringify(U)}catch(_){}};
 const app=()=>firebase.apps.length?firebase.app():firebase.initializeApp(CFG);
