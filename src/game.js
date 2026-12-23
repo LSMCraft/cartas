@@ -65,13 +65,13 @@ const benchXY=sd=>{const{DW,DH,cw,land}=G;return land?[DW/2+(sd?-2.09:2.15)*cw,D
 /* ---------- mesa ---------- */
 let G={};
 function size(){
-  const W=innerWidth,H=innerHeight,land=W/H>1.02,tilt=land?17:10,DW=Math.min(W*(land?.89:.95),H*1.75),DH=H*(land?.885:.925);
-  let cw=land?Math.min(DH*.35/1.1875,DW*.97/5.65):DW/3.75;
-  const F=land?1.5:2;G={W,H,land,DW,DH,cw,ch:cw*1.1875,F};
-  desk.style.cssText=`width:${DW}px;height:${DH}px;margin:${-DH/2-(land?12:14)}px 0 0 ${-DW/2}px;transform:rotateX(${tilt}deg)`;
+  const W=innerWidth,H=innerHeight,land=W/H>1.02,tilt=land?17:10,DW=Math.min(W*(land?.89:.95),H*1.75),mini=land&&H<500,DH=H*(mini?.885:land?.8:.905);
+  let cw=land?Math.min(DH*(mini?.35:.38)/1.1875,DW*.97/5.65):DW/3.75;
+  const F=land?1.5:2;G={W,H,land,tilt,lejos:mini?.84:land?.72:.76,DW,DH,cw,ch:cw*1.1875,F};
+  desk.style.cssText=`width:${DW}px;height:${DH}px;margin:${-DH/2-(mini?3:land?14:9)}px 0 0 ${-DW/2}px;transform:rotateX(${tilt}deg)`;
   document.documentElement.style.setProperty('--cw',cw*F+'px');document.documentElement.style.setProperty('--ch',cw*1.1875*F+'px');desk.style.setProperty('--w',cw*F+'px');desk.style.setProperty('--u',F+'px');desk.style.setProperty('--sw',cw+'px');
   document.body.classList.toggle('small',cw<165);document.body.classList.toggle('port',!land);
-  $('#sillas').style.cssText=desk.style.cssText+` translateZ(-40px)`;clearTimeout(size.t);if(size.k){size.t=setTimeout(fondo,150)}else fondo();size.k=1;
+  desk.parentNode.style.setProperty('--lejos',G.lejos);clearTimeout(size.t);if(size.k){size.t=setTimeout(fondo,150)}else fondo();size.k=1;
 }
 // Fondo: el pupitre blanco junto a la ventana, sobre las losetas del salón. Se pinta una vez por tamaño.
 function lienzo(cv,w,h,k){cv.width=w*k;cv.height=h*k;const x=cv.getContext('2d');x.scale(k,k);x.lineCap='round';let r=7;x.R=()=>(r=(r*16807)%2147483647)/2147483647;
@@ -79,10 +79,30 @@ function lienzo(cv,w,h,k){cv.width=w*k;cv.height=h*k;const x=cv.getContext('2d')
   // sol por una ventana de 3x2 vidrios: esquina arriba a la derecha, ancho y alto de cada vidrio
   x.sol=(c,b,X,Y,w,h)=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++){const px=X-i*w*1.12-j*h*.62,py=Y+j*h*1.07+i*w*.1;x.suave(c,b,()=>{x.moveTo(px,py);x.lineTo(px-w,py+w*.09);x.lineTo(px-w-h*.58,py+h+w*.09);x.lineTo(px-h*.58,py+h)})}};
   return x}
+// Sillas con medidas reales (cm), vistas con la misma cámara que el pupitre. o: +1 la propia (abajo), -1 la del rival
+const SOL=[.42,.2];
+function silla(cv,o,cm,ALTO,dpr){
+  const{W,H,land,tilt,DH,lejos}=G,mx=W*(1/lejos-1)/2,my=H*(1/lejos-1)/2,ch=Math.ceil(my+H*.3),y0=o>0?H+my-ch:-my,x=lienzo(cv,W+2*mx,ch,dpr),t=tilt*Math.PI/180,C=Math.cos(t),Z=Math.sin(t),cy=parseFloat(desk.style.marginTop)+DH/2+H/2;
+  cv.style.cssText=`left:${-mx}px;top:${y0}px;width:${W+2*mx}px;height:${ch}px`;
+  const P=(a,b,h)=>{b=DH/2+b;const X=a*cm,Y=o*b,k=1500/(1500-(Y*Z+h*cm*C));return[mx+W/2+X*k,H*.4+(cy+Y*C-h*cm*Z-H*.4)*k-y0,k*cm]}; // a: ancho, b: hacia fuera de la mesa (px), h: alto sobre el tablero (cm)
+  let giro=0;const p=(a,b,h)=>{const v=b+10,c=Math.cos(giro),n=Math.sin(giro);return P(a*c-v*n,(a*n+v*c-10)*cm,h)},ruta=(L,c)=>{x.beginPath();L.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));if(c)x.closePath()};
+  const curva=L=>{const R=[];for(let i=0;i<L.length;i++){const q=L[i],r=q[3]||0;if(!r){R.push(q);continue}const a=L[i-1],b=L[(i+1)%L.length],al=v=>{const d=Math.hypot(v[0]-q[0],v[1]-q[1],v[2]-q[2]);return[0,1,2].map(j=>q[j]+(v[j]-q[j])*r/d)},s=al(a||L[L.length-1]),f=al(b);for(let k=0;k<=8;k++){const m=k/8;R.push([0,1,2].map(j=>(1-m)**2*s[j]+2*m*(1-m)*q[j]+m*m*f[j]))}}return R};
+  const tubo=(L,d=2.6)=>{const Q=curva(L).map(v=>p(...v)),k=Q[0][2];x.lineJoin='round';for(const[c,g,e]of[['#171615',1,0],['#4b4844',.5,.12],['#a19b93',.16,.2]]){x.strokeStyle=c;x.lineWidth=d*g*k;x.save();x.translate(e*d*k,-e*d*k);ruta(Q);x.stroke();x.restore()}};
+  const DWcm=G.DW/cm,suelo=-ALTO,as=-27,S=(a,b,h)=>p(a-SOL[0]*(h+ALTO),b+o*SOL[1]*(h+ALTO),suelo),sombra=(L,g,c)=>{const Q=curva(L).map(v=>S(...v));x.suave('rgba(34,28,38,.5)',cm*1.6,()=>{if(c)Q.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));else{const N=Q.map((q,i)=>{const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(a[1]-b[1])/l*g*cm/2,(b[0]-a[0])/l*g*cm/2]});Q.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0]+N[i][0],q[1]+N[i][1]));for(let i=Q.length-1;i>=0;i--)x.lineTo(Q[i][0]-N[i][0],Q[i][1]-N[i][1])}})};
+  const f=o<0?4:land?9:15,A=20,d=f-37,asiento=h=>[[-A,d,h,5],[A,d,h,5],[A,f,h,6],[-A,f,h,6]],U=[[-A+1,f+1,as],[-A+1,f+6,9,9],[A-1,f+6,9,9],[A-1,f+1,as]],patas=[[-A+1,f+1],[A-1,f+1],[-A+2,d+2],[A-2,d+2]];
+  if(o>0)for(const q of[-1,1]){const a=q*(DWcm/2-5),L=[[a,-4,-1],[a+q,9,suelo]];sombra(L,5);tubo(L,4.2);tubo([[a+q*.98,8,suelo+4],[a+q,9,suelo]],5.4)} // patas del pupitre
+  giro=o>0?.07:-.05;
+  sombra(asiento(as),0,1);sombra(U,3);patas.forEach(([a,b])=>sombra([[a,b,as],[a*1.1,b+(b>d+9?4:-2),suelo]],3));
+  patas.forEach(([a,b])=>tubo([[a,b,as],[a*1.1,b+(b>d+9?4:-2),suelo]]));for(let i=-2;i<3;i++)tubo([[i*7,f+2,-50],[i*7,d,-50]],1.2);tubo([[-A,f+2.6,-50],[A,f+2.6,-50]],1.8);
+  let Q=curva(asiento(as-2)).map(v=>p(...v));ruta(Q,1);x.fillStyle='#171615';x.fill();x.strokeStyle='#171615';x.lineWidth=2*cm;x.stroke();
+  Q=curva(asiento(as)).map(v=>p(...v));const g=x.createLinearGradient(0,p(0,f,as)[1],0,p(0,0,as)[1]);g.addColorStop(0,'#efe8d9');g.addColorStop(1,'#a99f8f');ruta(Q,1);x.fillStyle=g;x.fill();
+  const pan=[];for(let i=0;i<=12;i++)pan.push([-A+2+i*(2*A-4)/12,f+5+Math.sin(i/12*Math.PI)*.8,7]);const baj=pan.map(v=>[v[0],v[1]-2.2,-9]).reverse(),lado=[...pan,...baj].map(v=>p(...v)),q0=p(0,f+8,7.5)[1],q1=p(0,f+5.4,-10)[1],G2=x.createLinearGradient(0,q0,0,q1);G2.addColorStop(0,'#fbf5e7');G2.addColorStop(1,'#cfc5b3');ruta(lado,1);x.fillStyle=G2;x.fill();x.strokeStyle='#8f8677';x.lineWidth=1;x.stroke();
+  tubo(U,2.5);
+}
 function fondo(){
-  const{W,H,land,DW,DH}=G,dpr=Math.min(devicePixelRatio||1,2),D=DW*.6,e=1500/(1500+D);
+  const{W,H,land,DW,DH}=G,dpr=Math.min(devicePixelRatio||1,2),cm=DW/(land?122:88),ALTO=64,D=ALTO*cm,e=1500/(1500+D);
   { // piso
-    const w=W/e*(land?1.5:1.3),h=H/e*(land?1.7:1.4),cv=$('#piso'),x=lienzo(cv,w,h,Math.min(dpr*e,Math.sqrt(3e6/(w*h)))),T=DW*.25,R=x.R;
+    const w=W/e/G.lejos*(land?1.35:1.2),h=H/e/G.lejos*(land?1.45:1.25)+D*.5,cv=$('#piso'),x=lienzo(cv,w,h,Math.min(dpr*e,Math.sqrt(3e6/(w*h)))),T=DW*.25,R=x.R;
     cv.style.cssText=`width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;transform:rotateX(${land?17:10}deg) translateZ(${-D}px)`;
     x.fillStyle='#cfc8bc';x.fillRect(0,0,w,h);const ox=w/2%T-T/2,oy=h/2%T-T/2;
     for(let a=ox-T;a<w;a+=T)for(let b=oy-T;b<h;b+=T){
@@ -91,8 +111,10 @@ function fondo(){
     x.lineWidth=T*.012;for(const[c,o]of[['rgba(255,248,232,.35)',T*.01],['rgba(84,72,58,.55)',0]]){x.strokeStyle=c;x.beginPath();for(let a=ox;a<w;a+=T){x.moveTo(a+o,0);x.lineTo(a+o,h)}for(let b=oy;b<h;b+=T){x.moveTo(0,b+o);x.lineTo(w,b+o)}x.stroke()}
     x.fillStyle='rgba(58,60,82,.3)';x.fillRect(0,0,w,h);
     const V=[w*.9,h*.12,w*.2,h*.34];x.globalCompositeOperation='soft-light';x.sol('rgba(255,222,150,1)',T*.1,...V);x.globalCompositeOperation='source-over';x.sol('rgba(255,230,182,.42)',T*.1,...V);
-    x.suave('rgba(38,28,22,.62)',T*.5,()=>x.rect(w/2-DW*.62,h/2-DH*.38,DW*1.02,DH*1.06)); // sombra del pupitre
+const X=w/2-DW/2,Y=h/2-DH/2,mesa=(dx,dy)=>()=>x.roundRect?x.roundRect(X+dx,Y+dy,DW,DH,30):x.rect(X+dx,Y+dy,DW,DH);
+    x.suave('rgba(30,24,30,.5)',cm*16,mesa(-cm*6,cm*4));x.suave('rgba(34,28,38,.6)',cm*3,mesa(-SOL[0]*D,SOL[1]*D)); // sombra del pupitre: difusa debajo y recortada por el sol
   }
+  silla($('#rival'),-1,cm,ALTO,dpr);silla($('#mia'),1,cm,ALTO,dpr);
   { // tablero
     const x=lienzo(desk.querySelector('canvas'),DW,DH,dpr),R=x.R,u=Math.min(DW,DH);
     let g=x.createLinearGradient(DW,0,0,DH);g.addColorStop(0,'#e6e1d9');g.addColorStop(.5,'#dfd9d0');g.addColorStop(1,'#d2cbc1');x.fillStyle=g;x.fillRect(0,0,DW,DH);
@@ -424,19 +446,19 @@ async function finish(w,left,ab=!!left&&(w?mine:theirs).length===0){
   if(M.net)M.net.end(w<0?{bye:1}:{fin:1});
   const d=ab&&w===1?abort():w<0||ab||!M.net?(delete A.pend,save(),0):rate(M.foe,w===0?1:w===1?0:.5);
   if(S){phase='end';S.f.forEach(c=>C[c.id].hp=Math.max(0,c.hp))}else phase='off';
-  draw();tags();$('#x').classList.remove('on');if(left&&w===0)$('#sillas').classList.remove('on');
+  draw();tags();$('#x').classList.remove('on');if(left&&w===0)$('#rival').classList.remove('on');
   $('#end p').textContent=w<0?'Se cortó':ab?'Cancelada':left&&w===0?'Se fue':['Ganaste','Perdiste','Empate'][w];
   $('#dl').innerHTML=!M.net?'':num(Math.round(A.r))+(d?num((d>0?'+':'')+d,d>0?COL.verde:COL.rojo):'');
   await wait(500);if(me===run)$('#end').classList.add('on');
 }
 function tags(){for(const[k,p]of[['#t0',M&&{name:A.name,r:A.r,rd:A.rd}],['#t1',M&&M.foe]])$(k).textContent=p?p.name+(M.net?' '+elo(p.r,p.rd):''):''}
 function wipe(){if(M&&M.net)M.net.close();chatOff();run++;disarm();shut();$('#end').classList.remove('on');for(const id in C)C[id].e.remove();C={};S=null;fx.innerHTML='';mine=[];theirs=[];lines=[null,null,null];busy=false;flipped=false;focus=null;
-  document.querySelectorAll('.slot,.bench,#go,#t1,#sillas').forEach(e=>e.classList.remove('on','ok'))}
+  document.querySelectorAll('.slot,.bench,#go,#t1,#rival').forEach(e=>e.classList.remove('on','ok'))}
 function start(m){
   wipe();M=m;M.picks=[];M.log='';M.yo={r:A.r,rd:rdNow()};$('#menu').className='';$('#x').classList.add('on');$('#x').textContent='✕';
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
   if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);m.net.onl=()=>$('#t1').classList.add('ok');$('#chat').classList.add('on')}
-  order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();$('#sillas').classList.add('on');
+  order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();$('#rival').classList.add('on');
   for(const id of order){C[id]=make(id);C[id].e.style.transition='none';put(id,G.DW/2,-G.ch,.7,0)}desk.offsetWidth;
   order.forEach((id,i)=>{C[id].e.style.transition='';C[id].e.style.transitionDelay=i*35+'ms'});setTimeout(()=>{for(const id in C)C[id].e.style.transitionDelay=''},900);advance();
 }
