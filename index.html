@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#scene{position:fixed;inset:0;perspective:1500px;perspective-origin:50% 40%;transform:scale(1);transition:transform 1s cubic-bezier(.45,.05,.25,1)}
+#scene{position:fixed;inset:0;perspective:1500px;perspective-origin:50% 40%;transform:scale(1);transition:transform .8s cubic-bezier(.45,.05,.25,1)}
 #scene:has(#menu.on:not(.cat)){transform:scale(var(--lejos))}
 #desk{position:absolute;left:50%;top:50%;transform-origin:50% 50%;border-radius:30px;background:#ece7dc;
  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 0 0 2px #4a4744,0 0 0 6px #1b1a19,0 12px 0 6px #141312,0 13px 0 6px #55514d,0 15px 0 6px #1b1a19}
@@ -11,18 +11,19 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #rival,#mia{position:absolute}#rival{transform:translateY(-101%);transition:transform .9s cubic-bezier(.3,.9,.35,1)}#rival.on{transform:none}
 #desk>canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:30px;pointer-events:none}
 .card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);
- transition:transform .5s cubic-bezier(.3,.9,.35,1),opacity .4s;cursor:pointer;outline:none}
-.lift{position:absolute;inset:0;perspective:1100px;filter:drop-shadow(0 2px 2px rgba(40,30,15,.4));transition:transform .22s,filter .22s}
+ transition:transform .5s cubic-bezier(.3,.9,.35,1),opacity .4s;cursor:pointer;outline:none;will-change:transform}
+.lift{position:absolute;inset:0;perspective:1100px;transition:transform .22s}
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,.1,.3,1)}
 .down .flip,.back1 .flip{transform:rotateY(180deg)}
+.flip::before{content:"";position:absolute;inset:2.5% 3%;border-radius:6px;box-shadow:0 3px 7px 1px rgba(40,30,15,.5)} /* sombra ya pintada: con filter se recalcula en cada fotograma */
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:100% 100%}
-.back{transform:rotateY(180deg)}
+.back{transform:rotateY(180deg);visibility:hidden;transition:visibility 0s .45s}.down .back,.back1 .back{visibility:visible;transition:none}
 .down .txt{display:none}
 .spot{position:absolute;left:-2.5%;top:-2%;width:105%;height:104%;overflow:visible;fill:#ffd60a;opacity:0;pointer-events:none}
 .act .spot{opacity:1}
-.act .lift{transform:translateY(calc(-8*var(--u))) scale(1.05);filter:drop-shadow(0 16px 12px rgba(40,30,15,.42))}
-.tg .lift{filter:drop-shadow(0 0 2px var(--g)) drop-shadow(0 0 7px var(--g))}
-.card:focus-visible .lift{filter:drop-shadow(0 0 3px #000)}
+.act .lift{transform:translateY(calc(-8*var(--u))) scale(1.05)}.act .flip::before{box-shadow:0 20px 22px 0 rgba(40,30,15,.5)}
+.tg .flip::before{box-shadow:0 0 5px 5px var(--g),0 0 16px 7px var(--g)}
+.card:focus-visible .flip::before{box-shadow:0 0 5px 5px #000}
 @media(hover:hover){.tg:hover .lift,.pool:hover .lift,.hand:hover .lift{transform:translateY(calc(-7*var(--u))) scale(1.03)}}
 .side .lift{transform:rotate(90deg) scale(.86)}
 .g{display:inline-block;height:1em;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%;margin-right:.05em;flex:none}
@@ -69,7 +70,7 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:80}
 #end.on{opacity:1;pointer-events:auto;background:rgba(236,231,220,.8);border-radius:30px}#end p{font-size:clamp(60px,11vw,104px);line-height:1}
 #zoom{position:fixed;inset:0;display:none;align-items:center;justify-content:center;gap:22px;background:rgba(40,34,27,.62);z-index:100;flex-wrap:wrap;align-content:center}
-#zoom.on{display:flex}#zoom .face{position:relative;inset:auto;transform:none;width:var(--w);height:calc(var(--w)*1.1875)}
+#zoom.on{display:flex}#zoom .face{visibility:visible;position:relative;inset:auto;transform:none;width:var(--w);height:calc(var(--w)*1.1875)}
 #zoom .btn{flex-basis:auto}#zoom .brk{flex-basis:100%;height:0}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
 #fx>*{position:absolute}
@@ -437,9 +438,9 @@ function lienzo(cv,w,h,k){cv.width=w*k;cv.height=h*k;const x=cv.getContext('2d')
 // Sillas con medidas reales (cm), vistas con la misma cámara que el pupitre. o: +1 la propia (abajo), -1 la del rival
 const SOL=[.42,.2];
 function silla(cv,o,cm,ALTO,dpr){
-  const{W,H,land,tilt,DH,lejos}=G,mx=W*(1/lejos-1)/2,my=H*(1/lejos-1)/2,ch=Math.ceil(my+H*.3),y0=o>0?H+my-ch:-my,x=lienzo(cv,W+2*mx,ch,dpr),t=tilt*Math.PI/180,C=Math.cos(t),Z=Math.sin(t),cy=parseFloat(desk.style.marginTop)+DH/2+H/2;
-  cv.style.cssText=`left:${-mx}px;top:${y0}px;width:${W+2*mx}px;height:${ch}px`;
-  const P=(a,b,h)=>{b=DH/2+b;const X=a*cm,Y=o*b,k=1500/(1500-(Y*Z+h*cm*C));return[mx+W/2+X*k,H*.4+(cy+Y*C-h*cm*Z-H*.4)*k-y0,k*cm]}; // a: ancho, b: hacia fuera de la mesa (px), h: alto sobre el tablero (cm)
+  const{W,H,land,tilt,DH,lejos}=G,mx=W*(1/lejos-1)/2,my=H*(1/lejos-1)/2,ch=Math.ceil(my+H*.3),y0=o>0?H+my-ch:-my,an=o<0?Math.min(W+2*mx,84*cm):W+2*mx,x=lienzo(cv,an,ch,dpr),t=tilt*Math.PI/180,C=Math.cos(t),Z=Math.sin(t),cy=parseFloat(desk.style.marginTop)+DH/2+H/2;
+  cv.style.cssText=`left:${(W-an)/2}px;top:${y0}px;width:${an}px;height:${ch}px`;
+  const P=(a,b,h)=>{b=DH/2+b;const X=a*cm,Y=o*b,k=1500/(1500-(Y*Z+h*cm*C));return[an/2+X*k,H*.4+(cy+Y*C-h*cm*Z-H*.4)*k-y0,k*cm]}; // a: ancho, b: hacia fuera de la mesa (px), h: alto sobre el tablero (cm)
   let giro=0;const p=(a,b,h)=>{const v=b+10,c=Math.cos(giro),n=Math.sin(giro);return P(a*c-v*n,(a*n+v*c-10)*cm,h)},ruta=(L,c)=>{x.beginPath();L.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));if(c)x.closePath()};
   const curva=L=>{const R=[];for(let i=0;i<L.length;i++){const q=L[i],r=q[3]||0;if(!r){R.push(q);continue}const a=L[i-1],b=L[(i+1)%L.length],al=v=>{const d=Math.hypot(v[0]-q[0],v[1]-q[1],v[2]-q[2]);return[0,1,2].map(j=>q[j]+(v[j]-q[j])*r/d)},s=al(a||L[L.length-1]),f=al(b);for(let k=0;k<=8;k++){const m=k/8;R.push([0,1,2].map(j=>(1-m)**2*s[j]+2*m*(1-m)*q[j]+m*m*f[j]))}}return R};
   const tubo=(L,d=2.6)=>{const Q=curva(L).map(v=>p(...v)),k=Q[0][2];x.lineJoin='round';for(const[c,g,e]of[['#171615',1,0],['#4b4844',.5,.12],['#a19b93',.16,.2]]){x.strokeStyle=c;x.lineWidth=d*g*k;x.save();x.translate(e*d*k,-e*d*k);ruta(Q);x.stroke();x.restore()}};
@@ -814,8 +815,9 @@ function start(m){
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
   if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);m.net.onl=()=>$('#t1').classList.add('ok');$('#chat').classList.add('on')}
   order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();$('#rival').classList.add('on');
-  for(const id of order){C[id]=make(id);C[id].e.style.transition='none';put(id,G.DW/2,-G.ch,.7,0)}desk.offsetWidth;
-  order.forEach((id,i)=>{C[id].e.style.transition='';C[id].e.style.transitionDelay=i*35+'ms'});setTimeout(()=>{for(const id in C)C[id].e.style.transitionDelay=''},900);advance();
+  for(const id of order){C[id]=make(id);C[id].e.style.display='none';put(id,G.DW/2,-G.ch,.7,0)}
+  // se reparten una a una: dibujar las 14 a la vez daba un tirón mientras se acerca la cámara
+  const me=run,sale=C[order[0]].e.style.transform;order.forEach((id,i)=>setTimeout(()=>{if(me!==run)return;const z=C[id].e.style,t=z.transform;z.transition='none';z.transform=sale;z.display='';C[id].e.offsetWidth;z.transition='';z.transform=t},120+i*40));advance();
 }
 
 /* ---------- chat ---------- */

@@ -1,7 +1,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#scene{position:fixed;inset:0;perspective:1500px;perspective-origin:50% 40%;transform:scale(1);transition:transform 1s cubic-bezier(.45,.05,.25,1)}
+#scene{position:fixed;inset:0;perspective:1500px;perspective-origin:50% 40%;transform:scale(1);transition:transform .8s cubic-bezier(.45,.05,.25,1)}
 #scene:has(#menu.on:not(.cat)){transform:scale(var(--lejos))}
 #desk{position:absolute;left:50%;top:50%;transform-origin:50% 50%;border-radius:30px;background:#ece7dc;
  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 0 0 2px #4a4744,0 0 0 6px #1b1a19,0 12px 0 6px #141312,0 13px 0 6px #55514d,0 15px 0 6px #1b1a19}
@@ -9,18 +9,19 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #rival,#mia{position:absolute}#rival{transform:translateY(-101%);transition:transform .9s cubic-bezier(.3,.9,.35,1)}#rival.on{transform:none}
 #desk>canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:30px;pointer-events:none}
 .card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);
- transition:transform .5s cubic-bezier(.3,.9,.35,1),opacity .4s;cursor:pointer;outline:none}
-.lift{position:absolute;inset:0;perspective:1100px;filter:drop-shadow(0 2px 2px rgba(40,30,15,.4));transition:transform .22s,filter .22s}
+ transition:transform .5s cubic-bezier(.3,.9,.35,1),opacity .4s;cursor:pointer;outline:none;will-change:transform}
+.lift{position:absolute;inset:0;perspective:1100px;transition:transform .22s}
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.4,.1,.3,1)}
 .down .flip,.back1 .flip{transform:rotateY(180deg)}
+.flip::before{content:"";position:absolute;inset:2.5% 3%;border-radius:6px;box-shadow:0 3px 7px 1px rgba(40,30,15,.5)} /* sombra ya pintada: con filter se recalcula en cada fotograma */
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:100% 100%}
-.back{transform:rotateY(180deg)}
+.back{transform:rotateY(180deg);visibility:hidden;transition:visibility 0s .45s}.down .back,.back1 .back{visibility:visible;transition:none}
 .down .txt{display:none}
 .spot{position:absolute;left:-2.5%;top:-2%;width:105%;height:104%;overflow:visible;fill:#ffd60a;opacity:0;pointer-events:none}
 .act .spot{opacity:1}
-.act .lift{transform:translateY(calc(-8*var(--u))) scale(1.05);filter:drop-shadow(0 16px 12px rgba(40,30,15,.42))}
-.tg .lift{filter:drop-shadow(0 0 2px var(--g)) drop-shadow(0 0 7px var(--g))}
-.card:focus-visible .lift{filter:drop-shadow(0 0 3px #000)}
+.act .lift{transform:translateY(calc(-8*var(--u))) scale(1.05)}.act .flip::before{box-shadow:0 20px 22px 0 rgba(40,30,15,.5)}
+.tg .flip::before{box-shadow:0 0 5px 5px var(--g),0 0 16px 7px var(--g)}
+.card:focus-visible .flip::before{box-shadow:0 0 5px 5px #000}
 @media(hover:hover){.tg:hover .lift,.pool:hover .lift,.hand:hover .lift{transform:translateY(calc(-7*var(--u))) scale(1.03)}}
 .side .lift{transform:rotate(90deg) scale(.86)}
 .g{display:inline-block;height:1em;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%;margin-right:.05em;flex:none}
@@ -67,7 +68,7 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:80}
 #end.on{opacity:1;pointer-events:auto;background:rgba(236,231,220,.8);border-radius:30px}#end p{font-size:clamp(60px,11vw,104px);line-height:1}
 #zoom{position:fixed;inset:0;display:none;align-items:center;justify-content:center;gap:22px;background:rgba(40,34,27,.62);z-index:100;flex-wrap:wrap;align-content:center}
-#zoom.on{display:flex}#zoom .face{position:relative;inset:auto;transform:none;width:var(--w);height:calc(var(--w)*1.1875)}
+#zoom.on{display:flex}#zoom .face{visibility:visible;position:relative;inset:auto;transform:none;width:var(--w);height:calc(var(--w)*1.1875)}
 #zoom .btn{flex-basis:auto}#zoom .brk{flex-basis:100%;height:0}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
 #fx>*{position:absolute}

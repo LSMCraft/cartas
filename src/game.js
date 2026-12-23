@@ -82,9 +82,9 @@ function lienzo(cv,w,h,k){cv.width=w*k;cv.height=h*k;const x=cv.getContext('2d')
 // Sillas con medidas reales (cm), vistas con la misma cámara que el pupitre. o: +1 la propia (abajo), -1 la del rival
 const SOL=[.42,.2];
 function silla(cv,o,cm,ALTO,dpr){
-  const{W,H,land,tilt,DH,lejos}=G,mx=W*(1/lejos-1)/2,my=H*(1/lejos-1)/2,ch=Math.ceil(my+H*.3),y0=o>0?H+my-ch:-my,x=lienzo(cv,W+2*mx,ch,dpr),t=tilt*Math.PI/180,C=Math.cos(t),Z=Math.sin(t),cy=parseFloat(desk.style.marginTop)+DH/2+H/2;
-  cv.style.cssText=`left:${-mx}px;top:${y0}px;width:${W+2*mx}px;height:${ch}px`;
-  const P=(a,b,h)=>{b=DH/2+b;const X=a*cm,Y=o*b,k=1500/(1500-(Y*Z+h*cm*C));return[mx+W/2+X*k,H*.4+(cy+Y*C-h*cm*Z-H*.4)*k-y0,k*cm]}; // a: ancho, b: hacia fuera de la mesa (px), h: alto sobre el tablero (cm)
+  const{W,H,land,tilt,DH,lejos}=G,mx=W*(1/lejos-1)/2,my=H*(1/lejos-1)/2,ch=Math.ceil(my+H*.3),y0=o>0?H+my-ch:-my,an=o<0?Math.min(W+2*mx,84*cm):W+2*mx,x=lienzo(cv,an,ch,dpr),t=tilt*Math.PI/180,C=Math.cos(t),Z=Math.sin(t),cy=parseFloat(desk.style.marginTop)+DH/2+H/2;
+  cv.style.cssText=`left:${(W-an)/2}px;top:${y0}px;width:${an}px;height:${ch}px`;
+  const P=(a,b,h)=>{b=DH/2+b;const X=a*cm,Y=o*b,k=1500/(1500-(Y*Z+h*cm*C));return[an/2+X*k,H*.4+(cy+Y*C-h*cm*Z-H*.4)*k-y0,k*cm]}; // a: ancho, b: hacia fuera de la mesa (px), h: alto sobre el tablero (cm)
   let giro=0;const p=(a,b,h)=>{const v=b+10,c=Math.cos(giro),n=Math.sin(giro);return P(a*c-v*n,(a*n+v*c-10)*cm,h)},ruta=(L,c)=>{x.beginPath();L.forEach((q,i)=>x[i?'lineTo':'moveTo'](q[0],q[1]));if(c)x.closePath()};
   const curva=L=>{const R=[];for(let i=0;i<L.length;i++){const q=L[i],r=q[3]||0;if(!r){R.push(q);continue}const a=L[i-1],b=L[(i+1)%L.length],al=v=>{const d=Math.hypot(v[0]-q[0],v[1]-q[1],v[2]-q[2]);return[0,1,2].map(j=>q[j]+(v[j]-q[j])*r/d)},s=al(a||L[L.length-1]),f=al(b);for(let k=0;k<=8;k++){const m=k/8;R.push([0,1,2].map(j=>(1-m)**2*s[j]+2*m*(1-m)*q[j]+m*m*f[j]))}}return R};
   const tubo=(L,d=2.6)=>{const Q=curva(L).map(v=>p(...v)),k=Q[0][2];x.lineJoin='round';for(const[c,g,e]of[['#171615',1,0],['#4b4844',.5,.12],['#a19b93',.16,.2]]){x.strokeStyle=c;x.lineWidth=d*g*k;x.save();x.translate(e*d*k,-e*d*k);ruta(Q);x.stroke();x.restore()}};
@@ -459,8 +459,9 @@ function start(m){
   M.seed=m.net?m.net.seed:Math.random()*4294967296>>>0;M.first=(die(M.seed,'first')<.5)===(m.net?m.net.host:true);
   if(m.net){A.pend={r:m.foe.r,rd:m.foe.rd,ab:1};save();m.net.onbye=ab=>finish(0,1,ab);m.net.onchat=t=>say(t,0);m.net.onl=()=>$('#t1').classList.add('ok');$('#chat').classList.add('on')}
   order=IDS.slice().sort((a,b)=>die(M.seed,a)-die(M.seed,b));phase='draft';turn=1;tags();$('#rival').classList.add('on');
-  for(const id of order){C[id]=make(id);C[id].e.style.transition='none';put(id,G.DW/2,-G.ch,.7,0)}desk.offsetWidth;
-  order.forEach((id,i)=>{C[id].e.style.transition='';C[id].e.style.transitionDelay=i*35+'ms'});setTimeout(()=>{for(const id in C)C[id].e.style.transitionDelay=''},900);advance();
+  for(const id of order){C[id]=make(id);C[id].e.style.display='none';put(id,G.DW/2,-G.ch,.7,0)}
+  // se reparten una a una: dibujar las 14 a la vez daba un tirón mientras se acerca la cámara
+  const me=run,sale=C[order[0]].e.style.transform;order.forEach((id,i)=>setTimeout(()=>{if(me!==run)return;const z=C[id].e.style,t=z.transform;z.transition='none';z.transform=sale;z.display='';C[id].e.offsetWidth;z.transition='';z.transform=t},120+i*40));advance();
 }
 
 /* ---------- chat ---------- */
