@@ -423,7 +423,7 @@ let G={};
 function size(){
   const W=innerWidth,H=innerHeight,land=W/H>1.02,tilt=land?17:10,DW=Math.min(W*(land?.89:.95),H*1.75),mini=land&&H<500,DH=H*(mini?.885:land?.8:.905);
   let cw=land?Math.min(DH*(mini?.35:.38)/1.1875,DW*.97/5.65):DW/3.75;
-  const F=land?1.5:2;G={W,H,land,tilt,lejos:mini?.84:land?.72:.76,DW,DH,cw,ch:cw*1.1875,F};
+  const F=land?1.5:2;G={W,H,land,tilt,lejos:land&&!mini?.72:1,DW,DH,cw,ch:cw*1.1875,F};
   desk.style.cssText=`width:${DW}px;height:${DH}px;margin:${-DH/2-(mini?3:land?14:9)}px 0 0 ${-DW/2}px;transform:rotateX(${tilt}deg)`;
   document.documentElement.style.setProperty('--cw',cw*F+'px');document.documentElement.style.setProperty('--ch',cw*1.1875*F+'px');desk.style.setProperty('--w',cw*F+'px');desk.style.setProperty('--u',F+'px');desk.style.setProperty('--sw',cw+'px');
   document.body.classList.toggle('small',cw<165);document.body.classList.toggle('port',!land);
