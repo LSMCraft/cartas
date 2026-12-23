@@ -4,11 +4,11 @@ Juego de cartas por turnos, hecho con las cartas dibujadas a mano de la clase. C
 
 **Jugar: https://lsmcraft.github.io/cartas/**
 
+La versión anterior, con elección de cartas y ELO, sigue en https://lsmcraft.github.io/cartas/old/
+
 ## Reglas
 
-**Elegir.** Hay 14 cartas. Se eligen por turnos hasta tener 5 cada uno, sin repetir.
-
-**Alinear.** 3 cartas salen a la mesa y 2 quedan de suplentes. Cuando los dos están listos, empieza.
+**Mazo.** 5 cartas. Las tres primeras salen a la mesa y las otras dos son suplentes. Los dos jugadores pueden llevar la misma carta.
 
 **Ronda.** Cada carta juega una vez, de mayor a menor velocidad. En su turno ataca o usa su habilidad.
 
@@ -26,12 +26,15 @@ Juego de cartas por turnos, hecho con las cartas dibujadas a mano de la clase. C
 
 Las stats pueden bajar de 0: una defensa negativa suma daño.
 
-### ELO
+### Progreso
 
-- Solo cuentan las partidas en línea. Con `?`, todavía es poco fiable.
-- Rendirse o irse cuenta como derrota. Irse antes de elegir la primera carta cancela la partida y cuesta 5 puntos.
-- Si se corta la conexión, hay 20 segundos para volver.
-- La cuenta vive en el navegador: si se borran sus datos, se pierde.
+- **Trofeos.** Solo cuentan las partidas en línea. Irse es derrota. Si se corta la conexión, hay 20 segundos para volver.
+- **Arenas.** Salón, Comedor, Biblioteca, Cómputo, Laboratorio, Patio, Secretaría y Galería. Cada una desbloquea cartas y paga más soles. De una arena no se baja.
+- **Soles.** Se ganan jugando. Contra bots se gana menos, y solo las 5 primeras victorias del día.
+- **Cofres.** Cartuchera y Mochila: una carta nueva, si queda alguna, y copias de las que ya se tienen.
+- **Niveles.** Del 1 al 10, con copias y soles. Cada nivel suma 1 de ataque y 1 de defensa.
+- **Rarezas.** Común, rara, épica y legendaria. Cuanto más rara, menos copias salen y más cuesta subirla. Claudio Muni y Claudio son cartas distintas.
+- **Cuenta.** Con Google. Sin cuenta se juega contra bots con las cartas del Salón y no se guarda nada.
 
 ## Desarrollo
 
@@ -46,12 +49,16 @@ node src/build.js src/arte src/arte/mano.woff2   # crea cartas.html
 | Archivo | Qué es |
 |---|---|
 | `index.html` | El juego publicado. Se genera, no se edita |
+| `old/index.html` | La versión anterior. Su código está en la etiqueta `clasico` |
+| `beta/index.html` | Redirige al juego |
 | `src/engine.js` | Reglas, stats y bots, sin nada de pantalla |
-| `src/game.js` | Mesa, menú, ranking, estadísticas, en línea y chat |
+| `src/progreso.js` | Arenas, soles, cofres, rarezas y niveles |
+| `src/game.js` | Mesa, menú, cuenta, mazo, tienda, ranking, en línea y chat |
+| `src/arenas.js` | El dibujo de cada arena |
 | `src/game.css`, `src/index.html` | Estilo y estructura |
 | `src/arte/` | Cartas, figuras, números y letra |
 | `src/build.js` | Junta todo en `cartas.html` |
-| `firebase/rules.json` | Permisos de la base de datos |
+| `src/reglas.js` | Genera `firebase/rules.json`, los permisos de la base de datos |
 
 ### Publicar
 
@@ -82,9 +89,10 @@ node src/datos.js      # partidas reales en línea (pide acceso a Firebase)
 1. `src/engine.js`: la carta en `K`, su habilidad en `AB` y `cast`, y su valor en `RATE`.
 2. `src/game.js`: el texto en `TX` y la posición de los números sobre la foto en `POS` y `RP`.
 3. `src/arte/`: la carta sin números (`c_`), la figura (`f_`) y su entrada en `meta.json`.
-4. `draw()` en `src/game.js` reparte 14 cartas al elegir. Con otro número hay que cambiarlo.
+4. `src/progreso.js`: la arena que la desbloquea y su rareza en `RAREZA`, si no es común.
+5. Volver a generar y publicar los permisos: sin eso, la base de datos rechaza la carta nueva.
 
-El arte sale de las fotos con `src/rectify.py` (endereza e iguala la luz) y `src/art.py` (borra los números y recorta las figuras). Las fotos originales no están aquí.
+El arte sale de las fotos con `src/nuevas.py`. Las 14 primeras cartas se hicieron con `src/rectify.py` y `src/art.py`. Las fotos originales no están aquí.
 
 ## En línea
 
@@ -96,15 +104,16 @@ Todo el azar de una partida tiene que salir de `die(semilla, clave)`. Con `Math.
 |---|---|
 | `q/<versión>` | Quien está buscando partida |
 | `r/<sala>` | Partida en curso: jugadas y chat. La borra el último en salir |
-| `e/<jugador>` | Ranking |
-| `k/<jugador>` | Clave para que nadie más escriba esa fila |
+| `u/<jugador>` | Cuenta: nombre, trofeos, arena, soles, mazo, cartas y niveles |
 | `s/<partida>` | Resultado y jugadas, sin nombres |
+| `e/`, `k/` | Ranking y claves de la versión anterior |
 
-**Versiones.** La versión es un hash de `src/engine.js`. Cualquier cambio en ese archivo, aunque sea un comentario, hace que quien no haya recargado no se empareje con los demás y que las estadísticas de «Cartas» empiecen de cero. Si cambian los mensajes entre jugadores en `game.js`, hay que cambiar también el `'chat1'` de `src/build.js`.
+**Versiones.** La versión es un hash de `src/engine.js`. Cualquier cambio en ese archivo, aunque sea un comentario, hace que quien no haya recargado no se empareje con los demás. Si cambian los mensajes entre jugadores en `game.js`, hay que cambiar también el `'arenas3'` de `src/build.js`.
 
-**Permisos.** `firebase/rules.json` no se publica con el resto:
+**Permisos.** `firebase/rules.json` sale de los números de `src/progreso.js` y no se publica con el resto:
 
 ```sh
+node src/reglas.js
 cd firebase
 npx firebase-tools deploy --only database --project cartas-duelo-w596d
 ```

@@ -1,1 +1,8 @@
-{"database":{"rules":"rules.json"}}
+{
+  "database": {"rules": "rules.json"},
+  "auth": {"providers": {"googleSignIn": {
+    "oAuthBrandDisplayName": "Cartas LSM",
+    "supportEmail": "support@cartas-duelo-w596d.firebaseapp.com",
+    "authorizedRedirectUris": ["https://cartas-duelo-w596d.firebaseapp.com/__/auth/handler"]
+  }}}
+}

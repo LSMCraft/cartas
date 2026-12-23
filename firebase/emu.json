@@ -1,0 +1,1 @@
+{"database":{"rules":"rules.json"},"emulators":{"database":{"port":9917},"auth":{"port":9918},"ui":{"enabled":false},"singleProjectMode":true}}
