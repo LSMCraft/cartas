@@ -395,7 +395,7 @@ function nums(id,v){ // v = {atq,def,vel} o null: valores impresos
 }
 const back=(id,ab,used)=>{const t=TX[ab],w=K[id].weak;return `<div class="face back b_${id==='marquina'?'negro':'verde'}"><div class="txt${used?' used':''}"><b style="color:${COL[t[1]]}">${t[0]}</b><span>${t[2]}</span>${w.length?`<i>Débil: ${w.join(', ')}</i>`:''}</div></div>`};
 const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg>';
-const nom=id=>id==='tio'?'Tío':id[0].toUpperCase()+id.slice(1);
+const nom=id=>id==='tio'?'Tío':id==='camela'?'Canela':id[0].toUpperCase()+id.slice(1);
 function make(id){
   const e=document.createElement('div');e.className='card';e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',nom(id));
   e.innerHTML=`<div class="lift"><svg class="spot" viewBox="0 0 200 240" preserveAspectRatio="none"><path d="M3 5C60 1 140 3 197 2c2 70 0 160 2 235-60 3-140 0-197 2C0 160 3 80 3 5z"/></svg><div class="flip">${front(id)}${back(id,K[id].ab)}</div></div><div class="under"><div class="hp"><div class="bar"><u></u></div><span class="hn"></span><span class="tk"></span></div><div class="st"></div></div><div class="pv"></div><div class="nom">${nom(id)}</div><button class="fl" aria-label="Voltear">${IC}</button>`;
