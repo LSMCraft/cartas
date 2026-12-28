@@ -321,9 +321,10 @@ $('#zoom').addEventListener('click',shut);addEventListener('keydown',e=>{if(e.ke
 /* ---------- cuenta y glicko ---------- */
 const DAY=864e5,Q=Math.LN10/400;
 let A={};try{localStorage.removeItem('cartas');A=JSON.parse(localStorage.cartas2)||{}}catch(_){}
-if(Array.isArray(A)||!A.id)A={id:[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''),name:'',r:1200,rd:350,w:0,l:0,d:0,t:Date.now(),bot:4};
+const REINICIO=1; // subirlo borra los ratings guardados en cada navegador; se conservan nombre, id y clave
+if(Array.isArray(A)||A.rei!==REINICIO)A={id:A.id||[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join(''),key:A.key,name:A.name||'',r:1200,rd:350,w:0,l:0,d:0,t:Date.now(),bot:A.bot||4,rei:REINICIO};
 if(!A.key)A.key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const save=()=>{try{localStorage.cartas2=JSON.stringify(A)}catch(_){}};
+const save=()=>{try{localStorage.cartas2=JSON.stringify(A)}catch(_){}};save();
 const rdNow=(o=A)=>Math.min(350,Math.sqrt(o.rd**2+(350**2-50**2)/365*Math.max(0,Date.now()-o.t)/DAY)); // sin jugar, la duda vuelve a crecer
 function glicko(r,rd,R,RD,s){
   const g=1/Math.sqrt(1+3*Q*Q*RD*RD/Math.PI**2),E=1/(1+10**(-g*(r-R)/400)),inv=1/(rd*rd)+Q*Q*g*g*E*(1-E);
