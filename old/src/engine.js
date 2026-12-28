@@ -25,8 +25,8 @@ const K = {
   // dos: otra habilidad que también se activa; se usa una por turno, en el orden que quiera
   pol:     {nom:'Palma Olimpiadas',cls:'genio',atq:15,def:20,vel:76,weak:['pensador','genio'],ab:'iq2',dos:'regalada',ref:{t:'turno',v:2}},
 };
-// Algunas de estas salen en su versión rara, que ocupa su sitio. En una partida de cada diez no sale ninguna (NINGUNA); si no, sale una segura y cada una de las demás con probabilidad OTRA. Al añadir raras se ven más por partida y cada una sale algo menos
-const RARAS={claudio:'muni',santiago:'spc',rodrigo:'rib',palma:'pol'},NINGUNA=.1,OTRA=.2;
+// Cada una de estas puede salir en su versión rara, que ocupa su sitio, con probabilidad SALE. Con 4 raras, el 10 % de las partidas no tiene ninguna; al añadir más, cada una sale algo menos y se ven más por partida
+const RARAS={claudio:'muni',santiago:'spc',rodrigo:'rib',palma:'pol'},sale=n=>.875/Math.sqrt(n),SALE=sale(Object.keys(RARAS).length);
 // tgt: enemy | self | foes (todos los rivales) | auto (el más sano) ; pasiva: no se activa
 const AB = {
   aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
@@ -39,8 +39,7 @@ const R = {hp:100, min:5, weak:1.5, revive:30, low:40}; // low: con menos vida q
 
 // azar compartido: sale de la semilla y del nombre, así dos aparatos con la misma semilla ven lo mismo
 function die(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCodeAt(0),2654435761)>>>0;h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;return((h^h>>>16)>>>0)/4294967296}
-const mejoradas=(seed,L=Object.keys(RARAS))=>die(seed,'cuantas')<NINGUNA?[]:[...L].sort((a,b)=>die(seed,'rara'+a)-die(seed,'rara'+b)).filter((x,i)=>!i||die(seed,'otra'+x)<OTRA);
-const reparto=seed=>{const m=mejoradas(seed);return Object.keys(K).filter(i=>!Object.values(RARAS).includes(i)).map(i=>m.includes(i)?RARAS[i]:i).sort((a,b)=>die(seed,a)-die(seed,b))};
+const reparto=seed=>Object.keys(K).filter(i=>!Object.values(RARAS).includes(i)).map(i=>RARAS[i]&&die(seed,'rara'+i)<SALE?RARAS[i]:i).sort((a,b)=>die(seed,a)-die(seed,b));
 function fighter(id,side,seed){
   const rnd=(a,b,s,k)=>a+s*Math.floor(die(seed,id+k)*((b-a)/s+1));
   const k=K[id], c={id,side,hp:R.hp,atq:k.atq,def:k.def,vel:k.vel,ab:k.ab,used:false,ex:k.ex||'',exu:false,dos:k.dos||'',dosu:false,na:0,buffs:[],freeze:0,imm:0,gone:false,esq:0,vida:0,low:false,burst:0,bt:0,done:false,alive:true};
@@ -229,4 +228,4 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
 const SNAKE4=[0,1,2,3,3,2,1,0,0,1,2,3]; // 2v2: las sillas 0 y 2 contra la 1 y la 3
-if(typeof module!=='undefined')module.exports={RARAS,NINGUNA,OTRA,mejoradas,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};
+if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};

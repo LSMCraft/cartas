@@ -98,7 +98,7 @@ El arte sale de las fotos con `src/nuevas.py`. Las 14 primeras cartas se hiciero
 
 ### Raras en la versión anterior
 
-En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma pueden salir en su versión rara, que ocupa su sitio. En el 10 % de las partidas no sale ninguna (`NINGUNA`). En las demás sale una segura y cada una de las otras con un 20 % (`OTRA`). Con 4 raras salen 1,4 por partida y cada una en el 36 %; si las 18 cartas tuvieran la suya, 4 por partida y cada una en el 22 %. Sale de la semilla, así que los dos jugadores ven las mismas. Se cambia en `old/src/engine.js`.
+En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma pueden salir en su versión rara, que ocupa su sitio. Cada una sale por su cuenta con probabilidad 0,875/√n, siendo n el número de raras: con 4, el 44 % y el 10 % de las partidas sin ninguna; con 18 sería el 21 %. Sale de la semilla, así que los dos jugadores ven las mismas. Se cambia en `RARAS` y `sale`, en `old/src/engine.js`.
 
 ### 2v2 en la versión anterior
 
