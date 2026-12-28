@@ -100,6 +100,16 @@ El arte sale de las fotos con `src/nuevas.py`. Las 14 primeras cartas se hiciero
 
 En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma pueden salir en su versión rara, que ocupa su sitio. Cada una sale por su cuenta con probabilidad 0,875/√n, siendo n el número de raras: con 4, el 44 % y el 10 % de las partidas sin ninguna; con 18 sería el 21 %. Sale de la semilla, así que los dos jugadores ven las mismas. Se cambia en `RARAS` y `sale`, en `old/src/engine.js`.
 
+### APK de la versión anterior
+
+```sh
+node old/android/build.js   # crea old/android/cartas.apk
+```
+
+Pide Java y el SDK de Android (`platforms` y `build-tools`). La app abre la página publicada de `/old`, así que se actualiza sola; lleva dentro una copia para jugar sin internet. Solo hay que repartir otro APK si cambia algo de `old/android/`, y entonces se sube el número de `VERSION` en `build.js`.
+
+La firma está en `~/.android-claves/`, fuera del repo. Sin ella no se puede actualizar la app instalada. No subirla nunca.
+
 ### 2v2 en la versión anterior
 
 Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. El nivel de cada bot se elige en su silla; de entrada es el del menú de quien abre la sala. No cuenta para el ELO ni para las estadísticas.
