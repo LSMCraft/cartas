@@ -50,7 +50,7 @@ node src/build.js src/arte src/arte/mano.woff2   # crea cartas.html
 |---|---|
 | `index.html` | El juego publicado. Se genera, no se edita |
 | `old/index.html` | La versión anterior. Se genera con `node old/src/build.js`, no se edita |
-| `old/src/` | Su código, con sus propias reglas y balance. El arte y las librerías son los de `src/` |
+| `old/src/` | Su código, con sus propias reglas y balance. `dobles.js` es el 2v2. El arte y las librerías son los de `src/` |
 | `beta/index.html` | Redirige al juego |
 | `src/engine.js` | Reglas, stats y bots, sin nada de pantalla |
 | `src/progreso.js` | Arenas, soles, cofres, rarezas y niveles |
@@ -98,6 +98,12 @@ El arte sale de las fotos con `src/nuevas.py`. Las 14 primeras cartas se hiciero
 ### Raras en la versión anterior
 
 En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma tienen un 25 % cada uno de salir en su versión rara, que ocupa su sitio. Sale de la semilla, así que los dos jugadores ven las mismas. Se cambia en `RARAS` y `SALE`, en `old/src/engine.js`.
+
+### 2v2 en la versión anterior
+
+Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots, del nivel elegido en el menú, ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. No cuenta para el ELO ni para las estadísticas.
+
+Usa la cola `q/<versión>d` y guarda la partida en `r/<sala>/m`: `s0` a `s3` son las sillas y `e000`, `e001`... las órdenes. La primera escritura de cada número vale, así que los cuatro leen lo mismo. No necesita permisos nuevos.
 
 ## En línea
 

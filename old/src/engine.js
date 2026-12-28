@@ -47,7 +47,8 @@ function fighter(id,side,seed){
   if(id==='diego')c.vel=rnd(8,98,10,'v');          // velocidades, así que nunca hay empates
   return c;
 }
-const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0)=>({seed,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],cur:-1,round:1,win:-1,b:false,bn:0});
+// own: en 2v2, la silla de cada carta. El suplente entra por una carta de su dueño
+const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,own=null)=>({seed,own,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],cur:-1,round:1,win:-1,b:false,bn:0});
 const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
 const guess=s=>{const n=clone(s);n.seed=Math.random()*4294967296>>>0;return n}; // para pensar sin ver lo que aún no salió
 const st=(c,k)=>{let v=c[k];for(const b of c.buffs)v+=b[k]||0;return v};
@@ -96,7 +97,8 @@ function kill(s,t,ev,rev){
   const i=s.f.indexOf(t);
   if(rev&&t.vida>0){t.vida--;t.hp=R.revive;ev.push({e:'revive',t:i,hp:t.hp});return}
   t.hp=0;t.alive=false;ev.push({e:'die',t:i});
-  if(s.h[t.side].length){const c=fighter(s.h[t.side].shift(),t.side,s.seed);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side:c.side})} // entra un suplente, juega desde la ronda siguiente
+  const H=s.h[t.side],j=s.own?H.findIndex(x=>s.own[x]===s.own[t.id]):0;
+  if(H.length&&j>=0){const c=fighter(H.splice(j,1)[0],t.side,s.seed);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side:c.side})} // entra un suplente, juega desde la ronda siguiente
 }
 function attack(s,a,t,ev){
   const ti=s.f.indexOf(t); ev.push({e:'hit',a:s.f.indexOf(a),t:ti});
@@ -225,4 +227,5 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
   return free.map(i=>[sc(i),i]).sort((a,b)=>b[0]-a[0])[0][1]}
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
-if(typeof module!=='undefined')module.exports={RARAS,SALE,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,guess};
+const SNAKE4=[0,1,2,3,3,2,1,0,0,1,2,3]; // 2v2: las sillas 0 y 2 contra la 1 y la 3
+if(typeof module!=='undefined')module.exports={RARAS,SALE,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};
