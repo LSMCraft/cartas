@@ -22,13 +22,30 @@ public class Main extends Activity {
   // El botón atrás hace lo mismo que el botón de salir de cada pantalla. Devuelve 0 en el menú: ahí sí se sale
   static final String ATRAS = "(()=>{for(const[s,b]of[['#zoom.on','#zoom'],['#chat.open','#cb'],['#end.on','#back'],['#menu.sala','#sc'],['#menu.wait','#cx'],['#x.on','#x']])"
     + "if(document.querySelector(s)){document.querySelector(b).click();return 1}return 0})()";
-  WebView web;
+  static Main actual;
+  Vista web;
+  boolean delante;
+
+  /** Lo que la página puede pedirle a la app: window.Cartas */
+  class Puente {
+    @JavascriptInterface public void cola(boolean si) { runOnUiThread(() -> { if (!si) Cola.para(Main.this); else { permiso(); Cola.empieza(Main.this); } }); }
+    @JavascriptInterface public void avisa(String t, boolean fin) { runOnUiThread(() -> Cola.avisa(Main.this, t, fin)); }
+  }
+
+  void permiso() {
+    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+  }
+
+  @Override public void onRequestPermissionsResult(int n, String[] p, int[] r) { Cola.fijate(this); } // recién concedido: ya se puede enseñar
+
+  void cancela() { web.evaluateJavascript("document.querySelector(document.querySelector('#menu.sala')?'#sc':'#cx').click()", null); }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    actual = this;
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     FrameLayout marco = new FrameLayout(this);
-    web = new WebView(this);
+    web = new Vista(this);
     web.setBackgroundColor(getColor(R.color.fondo));
     marco.addView(web);
     setContentView(marco);
@@ -39,6 +56,8 @@ public class Main extends Activity {
     s.setTextZoom(100);
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
+    web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); // que siga buscando sin estar a la vista
+    web.addJavascriptInterface(new Puente(), "Cartas");
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setWebChromeClient(new WebChromeClient());
     web.setWebViewClient(new WebViewClient() {
@@ -112,5 +131,13 @@ public class Main extends Activity {
       | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
   }
 
-  @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+  @Override protected void onStart() { super.onStart(); delante = true; Cola.vuelve(this); }
+
+  @Override protected void onStop() { delante = false; super.onStop(); }
+
+  @Override protected void onDestroy() {
+    if (actual == this) { actual = null; Cola.para(this); }
+    if (web != null) web.destroy();
+    super.onDestroy();
+  }
 }

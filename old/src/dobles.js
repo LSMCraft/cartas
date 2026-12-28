@@ -45,8 +45,8 @@ async function sienta(id,off){
   D.mueve=async s=>{if(D.moviendo||P[s]||L[0])return;D.moviendo=true;const a=D.seat;try{if(await ocupa(s)){D.seat=s;await libera(a);cambia()}}finally{D.moviendo=false}};
   D.nivel=(s,n)=>{if(!L[0])m.child('b'+s).set(String(nivel(n))).catch(()=>{})};
   D.empieza=()=>new Promise(f=>{sale=f;mira()});
-  D.arranca=()=>{clearTimeout(plazo);clearInterval(lat);D.k=1;q.transaction(v=>v&&v.id===id?null:v===null?null:undefined,undefined,false).catch(()=>{})};
-  D.close=(quito)=>{if(D.fin)return;D.fin=true;T.forEach(clearTimeout);clearTimeout(plazo);clearTimeout(corte);clearInterval(lat);m.off();con.off('value',enlace);const s=D.seat,solo=!LUGAR.some(x=>x!==s&&P[x]);
+  D.arranca=()=>{clearTimeout(plazo);if(lat)lat();D.k=1;q.transaction(v=>v&&v.id===id?null:v===null?null:undefined,undefined,false).catch(()=>{})};
+  D.close=(quito)=>{if(D.fin)return;D.fin=true;T.forEach(clearTimeout);clearTimeout(plazo);clearTimeout(corte);if(lat)lat();m.off();con.off('value',enlace);const s=D.seat,solo=!LUGAR.some(x=>x!==s&&P[x]);
     bye=bye.then(async()=>{if(s>=0){if(quito&&!solo)await Promise.race([pon(D.k,{o:s}),wait(2500)]);await libera(s)}
       if(!Object.keys((await m.once('value')).val()||{}).some(x=>x[0]==='s')){ // el último en salir borra la sala
         await r.remove();if(!L[0])await q.transaction(v=>v&&v.id===id?null:v===null?null:undefined,undefined,false)}}).catch(()=>{})};
@@ -56,24 +56,24 @@ async function sienta(id,off){
   for(const s of LUGAR)if(await ocupa(s)){D.seat=s;break}
   if(D.seat<0){D.fin=true;m.off();return null}
   for(const s of LUGAR)m.child('b'+s).transaction(v=>v===null?String(nivel(A.bot)):undefined,undefined,false).catch(()=>{}); // el primero en llegar trae el suyo
-  con.on('value',enlace);const late=()=>q.transaction(v=>v===null||v.id===id||Date.now()+off-v.at>VIVA?{id,at:firebase.database.ServerValue.TIMESTAMP}:undefined,undefined,false).catch(()=>{});lat=setInterval(late,20000);cambia();return D;
+  con.on('value',enlace);const late=()=>q.transaction(v=>v===null||v.id===id||Date.now()+off-v.at>VIVA?{id,at:firebase.database.ServerValue.TIMESTAMP}:undefined,undefined,false).catch(()=>{});lat=cada(late,20000);cambia();return D;
 }
 // Todos los que buscan 2v2 van a la misma sala, hasta que empieza
 async function dobles(){
-  if(tok)return;wake();$('#menu').className='on wait';const t=tok={off:false};let D=null,e=null;
+  if(tok)return;wake();$('#menu').className='on wait';const t=tok={off:false};let D=null,e=null,gente=1;cola(true);
   t.stop=()=>{if(D)D.close()};
   try{
     const d=db(),no=[],off=(await d.ref('.info/serverTimeOffset').once('value')).val()||0;
     while(!t.off&&!e){
       const nu=hex(12),z=await d.ref('q/'+VER+COLA).transaction(v=>v&&Date.now()+off-v.at<VIVA&&!no.includes(v.id)?undefined:{id:nu,at:firebase.database.ServerValue.TIMESTAMP},undefined,false),id=(z.snapshot.val()||{}).id;
       if(!id)continue;no.push(id);D=await sienta(id,off);if(t.off){t.stop();break}if(!D)continue;
-      D.onsala=()=>{if(t.off)return;$('#menu').className='on sala';for(const b of document.querySelectorAll('#sala [data-s]')){const p=D.P[b.dataset.s];b.textContent=p?p.n:'Bot '+D.B[b.dataset.s];b.className=p?(b.dataset.s==D.seat?'yo':'')+(p.r?' ok':''):'bot'}$('#sl').disabled=!!(D.P[D.seat]||{}).r};
+      D.onsala=()=>{if(t.off)return;const H=LUGAR.filter(s=>D.P[s]).length;if(H>gente&&(APP||document.hidden))avisa('Hay alguien en el 2v2',false);gente=H;$('#menu').className='on sala';for(const b of document.querySelectorAll('#sala [data-s]')){const p=D.P[b.dataset.s];b.textContent=p?p.n:'Bot '+D.B[b.dataset.s];b.className=p?(b.dataset.s==D.seat?'yo':'')+(p.r?' ok':''):'bot'}$('#sl').disabled=!!(D.P[D.seat]||{}).r};
       t.D=D;D.onsala();const x=await Promise.race([D.empieza(),new Promise(f=>t.sal=f)]);if(!x)break;
       if(x.s[D.seat]&&x.s[D.seat][1]===D.yo)e=x;else{D.close();D=null}
     }
   }catch(_){}
   if(tok===t)tok=null;if(t.off)return idle();if(!e){if(D)D.close();return menu()}
-  D.arranca();D.onsala=null;D.bot=e.s.map(p=>p?0:1);D.nom=e.s.map(p=>p?String(p[0]).slice(0,14):'');D.gira=Math.floor(die(e.g,'silla')*4);if(e.s.filter(Boolean).length>1){wake();snd('llega')}
+  D.arranca();D.onsala=null;D.bot=e.s.map(p=>p?0:1);D.nom=e.s.map(p=>p?String(p[0]).slice(0,14):'');D.gira=Math.floor(die(e.g,'silla')*4);avisa('¡Empieza el 2v2!');if(e.s.filter(Boolean).length>1){wake();snd('llega')}
   start({d:D,bots:LUGAR.map(s=>nivel(e.b[s])-1),seed:e.g>>>0});
 }
 const lado=s=>(s^M.d.seat)&1,mias=()=>M&&M.d?mine.filter(i=>M.d.own[i]===M.d.seat):mine; // lado 0: mi equipo

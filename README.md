@@ -110,6 +110,12 @@ Pide Java y el SDK de Android (`platforms` y `build-tools`). La app abre la pág
 
 La firma está en `~/.android-claves/`, fuera del repo. Sin ella no se puede actualizar la app instalada. No subirla nunca.
 
+### Avisos en la versión anterior
+
+En la app, mientras se busca partida hay un servicio (`Cola.java`) que mantiene viva la búsqueda con la app en segundo plano o el móvil bloqueado, y avisa al encontrarla. A la hora se deja de buscar. Cerrar la app del todo, quitándola de recientes, sale de la cola. La página habla con la app por `window.Cartas`: `cola(si)` y `avisa(texto, fin)`.
+
+En el navegador avisa `old/sw.js`, solo mientras el navegador mantenga viva la pestaña. No hay servidor que pueda avisar a una página cerrada.
+
 ### 2v2 en la versión anterior
 
 Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. El nivel de cada bot se elige en su silla; de entrada es el del menú de quien abre la sala. No cuenta para el ELO ni para las estadísticas.

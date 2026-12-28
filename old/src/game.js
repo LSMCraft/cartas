@@ -388,7 +388,21 @@ async function openCat(){
 $('#ct').onclick=openCat;$('#cg').onclick=e=>{const b=e.target.closest('button');if(b)zoom(b.dataset.id)};
 
 /* ---------- en línea ---------- */
-let DB,bye=Promise.resolve();const idle=()=>bye.then(()=>{if(DB&&phase==='menu'&&!tok)DB.goOffline()}); // se desconecta solo cuando ya salió el último mensaje
+let DB,bye=Promise.resolve();
+/* ---------- avisos ---------- */
+// En la app avisa Android, que además mantiene viva la búsqueda con la app en segundo plano (old/android). En el navegador, una notificación mientras la pestaña siga viva
+const APP=window.Cartas;let sw;
+function cola(si){try{ // true: empieza a buscar; false: ya no hay nada que avisar
+  if(APP)return APP.cola(si);if(!('Notification'in window)||!navigator.serviceWorker||!/^http/.test(location.protocol))return;
+  if(si){if(!sw)(sw=navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)).catch(()=>{});if(Notification.permission==='default')Notification.requestPermission()}else quita()}catch(_){}}
+function avisa(t,fin=true){try{if(APP)return APP.avisa(t,fin); // fin: ya hay partida
+  if(document.hidden&&sw&&Notification.permission==='granted')sw.then(r=>document.hidden&&r.showNotification(t,{tag:'partida',renotify:true,requireInteraction:true,vibrate:[200,100,200],icon:'icono.png',badge:'aviso.png'})).catch(()=>{})}catch(_){}}
+const quita=()=>{if(sw)sw.then(r=>r.getNotifications({tag:'partida'})).then(L=>L.forEach(n=>n.close())).catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!APP)quita()});
+// Reloj que no se frena en segundo plano: el navegador deja los de la página en uno por minuto y la cola caducaba. Devuelve cómo pararlo
+const cada=(f,ms)=>{try{const w=new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`])));w.onmessage=f;return()=>w.terminate()}catch(_){const i=setInterval(f,ms);return()=>clearInterval(i)}};
+
+const idle=()=>bye.then(()=>{if(DB&&phase==='menu'&&!tok)DB.goOffline()}); // se desconecta solo cuando ya salió el último mensaje
 const db=()=>{if(!DB){firebase.initializeApp(CFG);DB=firebase.database()}else DB.goOnline();return DB};
 const once=(ref,ms)=>new Promise(r=>{const f=ref.on('value',v=>{if(v.val()!=null){ref.off('value',f);clearTimeout(t);r(v.val())}}),t=setTimeout(()=>{ref.off('value',f);r(null)},ms)});
 const clean=t=>{try{const o=JSON.parse(t),n=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):d;return{name:String(o.name||'?').slice(0,14),r:n(o.r,100,4000,1200),rd:n(o.rd,30,350,350),seed:n(o.seed,0,4294967295,0)}}catch(_){return null}};
@@ -405,10 +419,10 @@ async function seek(tok){
       if(a)return channel(r,'b',a,a.seed);
       r.remove();continue;
     }
-    const r=d.ref('r/'+id),mine=()=>q.transaction(v=>v&&v.id===id?null:v===null?null:undefined,undefined,false);
-    q.onDisconnect().remove();const hb=setInterval(()=>q.transaction(v=>v===null?null:v.id===id?{id,at:firebase.database.ServerValue.TIMESTAMP}:undefined,undefined,false),20000);
-    const b=await new Promise(res=>{const f=r.child('b').on('value',v=>v.val()!=null&&end(v.val())),end=v=>{r.child('b').off('value',f);res(v)};tok.stop=()=>end(null)});
-    clearInterval(hb);await q.onDisconnect().cancel();
+    const con=d.ref('.info/connected');let red;const r=d.ref('r/'+id),mine=()=>q.transaction(v=>v&&v.id===id?null:v===null?null:undefined,undefined,false);
+    q.onDisconnect().remove();const hb=cada(()=>q.transaction(v=>v===null?null:v.id===id?{id,at:firebase.database.ServerValue.TIMESTAMP}:undefined,undefined,false),20000);
+    const b=await new Promise(res=>{const f=r.child('b').on('value',v=>v.val()!=null&&end(v.val())),end=v=>{r.child('b').off('value',f);res(v)};tok.stop=()=>end(null);let cae=false;red=con.on('value',v=>{if(!v.val())cae=true;else if(cae)end(0)})}); // si se cayó la conexión, el servidor borró el sitio: hay que ponerse otra vez
+    hb();con.off('value',red);await q.onDisconnect().cancel();if(b===0&&!tok.off){r.remove();continue}
     if(!b){await mine();return}
     const foe=clean(b);if(!foe){r.remove();continue}
     const seed=crypto.getRandomValues(new Uint32Array(1))[0];await r.child('a').set(card({seed}));return channel(r,'a',foe,seed);
@@ -430,8 +444,8 @@ function channel(r,me,foe,seed){
 const recv=()=>{let t;return Promise.race([M.net.next(),new Promise(r=>t=setTimeout(r,100000))]).then(m=>{clearTimeout(t);if(m)return m;finish(M.net.live()?0:1,1);return new Promise(()=>{})})};
 
 /* ---------- reloj (solo en línea) ---------- */
-let tick;const disarm=()=>{clearInterval(tick);$('#ck').innerHTML=''};
-function arm(s,f){disarm();if(!M.net&&!M.d)return;const end=Date.now()+s*1000;let u;tick=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);if(l<=0){disarm();shut();f()}else{if(l<=5&&l!==u)snd('tic');u=l;$('#ck').innerHTML=l<=15?num(l):''}},250)}
+let tick;const disarm=()=>{if(tick)tick();tick=null;$('#ck').innerHTML=''};
+function arm(s,f){disarm();if(!M.net&&!M.d)return;const end=Date.now()+s*1000;let u;tick=cada(()=>{const l=Math.ceil((end-Date.now())/1000);if(l<=0){disarm();shut();f()}else{if(l<=5&&l!==u)snd('tic');u=l;$('#ck').innerHTML=l<=15?num(l):''}},250)}
 
 /* ---------- bot ---------- */
 let WK;const brain=(s,l)=>new Promise(r=>{try{WK=WK||new Worker(URL.createObjectURL(new Blob([ENGINE+';onmessage=e=>postMessage(botMove(e.data[0],e.data[1]))'])));WK.onmessage=e=>r(e.data);WK.onerror=()=>r(botMove(s,l));WK.postMessage([s,l])}catch(_){r(botMove(s,l))}});
@@ -467,7 +481,7 @@ function record(w,left){
 }
 // w: 0 gané, 1 perdí, 2 empate, -1 se cortó (no cuenta). left: alguien se fue; ab: se fue sin haber elegido nada
 async function finish(w,left,ab=!!left&&(w?mine:theirs).length===0){
-  if(!M||M.done)return;M.done=M.fin=true;if(w>=0)record(w,left);disarm();if(left||w<0)run++;const me=run;busy=true;focus=null;shut();
+  if(!M||M.done)return;M.done=M.fin=true;cola(false);if(w>=0)record(w,left);disarm();if(left||w<0)run++;const me=run;busy=true;focus=null;shut();
   if(M.d&&w<0)M.d.close(true); // un bot sigue por él
   if(M.net)M.net.end(w<0?{bye:1}:{fin:1});
   const d=ab&&w===1?abort():w<0||ab||!M.net?(delete A.pend,save(),0):rate(M.foe,w===0?1:w===1?0:.5);
@@ -513,23 +527,23 @@ addEventListener('keydown',e=>{ // Enter abre el chat; con el mensaje vacío lo 
 let tok=null;
 const vsBot=()=>start({bot:A.bot-1,foe:{name:'Bot '+A.bot}});
 function menu(){
-  wipe();M=null;size();phase='menu';tags();$('#x').classList.remove('on');idle();
+  wipe();M=null;cola(false);size();phase='menu';tags();$('#x').classList.remove('on');idle();
   $('#menu').className='on '+(A.name?'home':'who');$('#nm').textContent=A.name;$('#rt').innerHTML=num(Math.round(A.r))+(rdNow()>110?'<b>?</b>':'');
   $('#wl').innerHTML=num(A.w,COL.verde)+num(A.l,COL.rojo);$('#lv').value=A.bot;level();ranking();board();
 }
 const level=()=>{$('#bl').innerHTML=num(A.bot)};
 async function online(){
-  if(tok)return;wake();$('#menu').className='on wait';const t=tok={off:false};let n=null;
+  if(tok)return;wake();$('#menu').className='on wait';const t=tok={off:false};let n=null;cola(true);
   try{n=await seek(t)}catch(_){}
   if(tok===t)tok=null;
-  if(t.off){if(n){n.end({bye:1});n.close()}return idle()}
-  if(n){wake();snd('llega');start({net:n,foe:n.foe})}else menu();
+  if(t.off){if(n){n.end({bye:1});n.close()}return idle()}if(!n)cola(false);
+  if(n){avisa('¡Partida encontrada!');wake();snd('llega');start({net:n,foe:n.foe})}else menu();
 }
 $('#who').addEventListener('submit',e=>{e.preventDefault();const v=$('#who input').value.trim().slice(0,14);if(!v)return;A.name=v;save();menu()});
 $('#nm').onclick=()=>{$('#menu').className='on who';$('#who input').value=A.name;$('#who input').focus()};
 $('#lv').oninput=e=>{A.bot=+e.target.value;save();level();snd('tic')};
 $('#on').onclick=online;$('#vs').onclick=vsBot;
-$('#cx').onclick=()=>{if(tok){tok.off=true;if(tok.stop)tok.stop()}menu()};
+$('#cx').onclick=()=>{if(tok){tok.off=true;if(tok.stop)tok.stop();tok=null}menu()}; // libre ya: se puede volver a buscar enseguida
 $('#again').onclick=e=>{e.stopPropagation();if(M.net||M.d){const d=M.d;wipe();M=null;size();tags();if(d){phase='menu';dobles()}else online()}else vsBot()};
 $('#back').onclick=e=>{e.stopPropagation();menu()};
 $('#x').onclick=e=>{e.stopPropagation();const x=$('#x');if(phase==='menu')return menu();if(x.textContent==='✕'){x.textContent=M&&M.d?'¿Salir?':M&&M.net&&!mine.length?'¿Salir? −'+ABORT:'¿Rendirse?';setTimeout(()=>x.textContent='✕',2500);return}
