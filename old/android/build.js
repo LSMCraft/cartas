@@ -1,6 +1,6 @@
 // node old/android/build.js : crea old/android/cartas.apk con las herramientas del SDK de Android, sin Gradle
 // La firma no está en el repo: sin la misma clave, un APK nuevo no se puede instalar encima del anterior
-const VERSION=[2,'1.1'],{execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),D=__dirname,H=os.homedir();
+const VERSION=[3,'1.2'],{execFileSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os'),D=__dirname,H=os.homedir();
 const SDK=process.env.ANDROID_HOME||path.join(process.env.LOCALAPPDATA||'','Android','Sdk'),nueva=d=>fs.readdirSync(path.join(SDK,d)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).pop(),BT=path.join(SDK,'build-tools',nueva('build-tools')),JAR=path.join(SDK,'platforms',nueva('platforms'),'android.jar');
 const CLAVE=process.env.CARTAS_CLAVE||path.join(H,'.android-claves','cartas'),T=fs.mkdtempSync(path.join(os.tmpdir(),'cartas-')),t=(...p)=>path.join(T,...p),va=(x,...a)=>execFileSync(x,a,{stdio:['ignore','inherit','inherit']}),java=(jar,...a)=>va('java','-cp',path.join(BT,'lib',jar),...a);
 if(!fs.existsSync(CLAVE+'.jks')){fs.mkdirSync(path.dirname(CLAVE),{recursive:true});fs.writeFileSync(CLAVE+'.txt',require('crypto').randomBytes(18).toString('hex'));va('keytool','-genkeypair','-keystore',CLAVE+'.jks','-storepass:file',CLAVE+'.txt','-alias','cartas','-keyalg','RSA','-keysize','3072','-validity','18000','-dname','CN=Cartas');console.log('clave nueva en',CLAVE+'.jks')}

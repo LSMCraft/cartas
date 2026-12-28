@@ -1,4 +1,4 @@
-# Cartas
+# Cartas LSM
 
 Juego de cartas por turnos, hecho con las cartas dibujadas a mano de la clase. Contra un bot o en línea.
 

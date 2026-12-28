@@ -6,7 +6,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
-  <application android:label="Cartas" android:icon="@mipmap/icono" android:theme="@style/Juego" android:appCategory="game" android:hardwareAccelerated="true">
+  <application android:label="Cartas LSM" android:icon="@mipmap/icono" android:theme="@style/Juego" android:appCategory="game" android:hardwareAccelerated="true">
     <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
