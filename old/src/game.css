@@ -104,6 +104,9 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 #bub{position:fixed;left:14px;top:10px;max-width:min(320px,80vw);display:none;z-index:87;cursor:pointer}#bub.on{display:block}
 .nom{position:absolute;left:-20%;right:-20%;bottom:calc(100% + 1*var(--u,1px));text-align:center;font-size:calc(18*var(--u,1px)*var(--k,1));line-height:1.05;color:#2b2927;white-space:nowrap;pointer-events:none;transition:transform .22s}
 .act .nom{transform:translateY(calc(-13*var(--u)))}.down .nom{display:none}.nom.rara{color:#178fc4}.small .card:not(.act) .nom,.port .card:not(.act) .nom{font-size:calc(18*var(--u,1px)*var(--k,1)*var(--l,1))}
+/* rara recién llegada: primero se ve la normal */
+.normal>.nom,.normal:not(.sube) .flip .face{opacity:0}.antes,.antes .face{position:absolute;inset:0;pointer-events:none}.sube{z-index:40!important}
+.antes s{position:absolute;left:-7%;width:114%;height:calc(var(--ch)*.022);margin-top:calc(var(--ch)*-.011);border-radius:9px;transform:rotate(-4deg);background:#1fa3dc;box-shadow:0 0 calc(var(--ch)*.05) calc(var(--ch)*.012) rgba(31,163,220,.6);opacity:0}
 #zoom .nom{bottom:calc(100% + 4px);font-size:30px;color:#fff}
 #rk{display:none;position:absolute;right:26px;top:20px;list-style:none;padding:0;width:210px;max-height:calc(100% - 60px);overflow-y:auto;scrollbar-width:none;font-size:22px;line-height:1.3}.home #rk{display:block}
 #rk li{display:flex;align-items:center;gap:7px}#rk span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rk .yo{color:#d5281c}

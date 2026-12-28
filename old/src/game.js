@@ -206,7 +206,7 @@ function paint(c){
 }
 
 /* ---------- efectos ---------- */
-let AC;function snd(k){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const t=AC.currentTime,P={flip:[.09,2600,.10],hit:[.14,500,.5],tear:[.38,3400,.22],slide:[.13,1500,.09],zap:[.3,900,.25]}[k];
+let AC;function snd(k){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const t=AC.currentTime,P={flip:[.09,2600,.10],hit:[.14,500,.5],tear:[.38,3400,.22],slide:[.13,1500,.09],zap:[.3,900,.25],raya:[.5,2900,.13]}[k];
   const b=AC.createBuffer(1,AC.sampleRate*P[0],AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='tear'?1:2.4)*(k==='tear'?(Math.random()<.4?1:.2):1);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type=k==='hit'?'lowpass':'bandpass';f.frequency.value=P[1];g.gain.value=P[2];s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start(t)}catch(_){}}
 const wake=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.resume()}catch(_){}}; // con el clic, para que suene aunque la pestaña quede detrás
@@ -222,6 +222,17 @@ async function leap(a,t,hit){ // la figura recortada salta de su carta, golpea y
   hit&&hit();
   await p.animate([F(.92,20,1.3,14),F(.5,60,1.2,-12),F(0,0,1,0)],{duration:330,easing:'ease-out',fill:'forwards'}).finished;
   p.remove();cls(a,'out',false);
+}
+// Una rara llega como su versión normal y una raya azul la redibuja de abajo arriba
+function antes(id){const n=Object.keys(RARAS).find(k=>RARAS[k]===id),l=lift(id),d=document.createElement('div');d.className='antes';d.innerHTML=front(n)+tnom(n)+'<s></s>';d.querySelector('.nums').innerHTML=nums(n);l.append(d);C[id].e.classList.add('normal')}
+function mejora(id){
+  const e=C[id].e,l=lift(id),d=l.querySelector('.antes'),o={duration:560,delay:140,easing:'cubic-bezier(.45,.1,.5,1)',fill:'both'},me=run;e.classList.add('sube');snd('raya');
+  l.animate([{transform:'none'},{transform:'scale(1.12)',offset:.18},{transform:'scale(1.12)',offset:.72},{transform:'none'}],{duration:950,easing:'ease-in-out'});
+  d.querySelector('.face').animate([{clipPath:'polygon(0 0,100% 0,100% 100%,0 106%)'},{clipPath:'polygon(0 0,100% 0,100% -6%,0 0)'}],o);
+  l.querySelector('.flip .face').animate([{clipPath:'polygon(0 106%,100% 100%,100% 106%,0 106%)'},{clipPath:'polygon(0 0,100% -6%,100% 106%,0 106%)'}],{...o,fill:'backwards'});
+  d.querySelector('s').animate([{top:'103%',opacity:0},{top:'94%',opacity:1,offset:.08},{top:'6%',opacity:1,offset:.92},{top:'-3%',opacity:0}],o);
+  setTimeout(()=>{if(me!==run)return;d.remove();e.classList.remove('normal');e.querySelector(':scope>.nom').animate([{transform:'scale(.7)',opacity:0},{transform:'scale(1.25)',opacity:1,offset:.5},{transform:'none'}],{duration:260})},700);
+  setTimeout(()=>e.classList.remove('sube'),950);
 }
 function wave(id){const[x,y]=mid(box(lift(id))),R=Math.hypot(innerWidth,innerHeight);for(const d of[0,130]){const e=document.createElement('div');e.className='wave';e.style.left=x-50+'px';e.style.top=y-50+'px';fx.append(e);e.animate([{transform:'scale(.6)',opacity:.9},{transform:`scale(${R/55})`,opacity:0}],{duration:850,delay:d,easing:'ease-out',fill:'both'}).finished.then(()=>e.remove())}}
 async function throwBook(a,t){const[ax,ay]=mid(box(C[a].e.querySelector('.hole'))),[tx,ty]=mid(box(lift(t))),b=document.createElement('div');b.className='book';b.style.cssText=`left:${ax-17}px;top:${ay-13}px`;fx.append(b);snd('slide');
@@ -481,7 +492,9 @@ function start(m){
   order=reparto(M.seed);phase='draft';turn=1;tags();$('#rival').classList.add('on');
   for(const id of order){C[id]=make(id);C[id].e.style.display='none';put(id,G.DW/2,-G.ch,.7,0)}
   // se reparten una a una: dibujar todas a la vez daba un tirón mientras se acerca la cámara
-  const me=run,sale=C[order[0]].e.style.transform;order.forEach((id,i)=>setTimeout(()=>{if(me!==run)return;const z=C[id].e.style,t=z.transform;z.transition='none';z.transform=sale;z.display='';C[id].e.offsetWidth;z.transition='';z.transform=t},120+i*40));if(M.d)draftD();else advance();
+  const me=run,sale=C[order[0]].e.style.transform;order.forEach((id,i)=>setTimeout(()=>{if(me!==run)return;const z=C[id].e.style,t=z.transform;z.transition='none';z.transform=sale;z.display='';C[id].e.offsetWidth;z.transition='';z.transform=t},120+i*40));const sube=order.filter(rara),turno=()=>M.d?draftD():advance();if(!sube.length)return turno();
+  sube.forEach(antes);draw();const t0=350+order.length*40+600;sube.forEach((id,i)=>setTimeout(()=>{if(me===run)mejora(id)},t0+i*300)); // se elige cuando ya se ven las raras
+  setTimeout(()=>{if(me===run)turno()},t0+(sube.length-1)*300+1000);
 }
 
 /* ---------- chat ---------- */
