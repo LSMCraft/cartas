@@ -101,9 +101,9 @@ En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma tienen un
 
 ### 2v2 en la versión anterior
 
-Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots, del nivel elegido en el menú, ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. No cuenta para el ELO ni para las estadísticas.
+Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. El nivel de cada bot se elige en su silla; de entrada es el del menú de quien abre la sala. No cuenta para el ELO ni para las estadísticas.
 
-Usa la cola `q/<versión>d` y guarda la partida en `r/<sala>/m`: `s0` a `s3` son las sillas y `e000`, `e001`... las órdenes. La primera escritura de cada número vale, así que los cuatro leen lo mismo. No necesita permisos nuevos.
+Usa la cola `q/<versión>d2` y guarda la partida en `r/<sala>/m`: `s0` a `s3` son las sillas, `b0` a `b3` los niveles y `e000`, `e001`... las órdenes. La primera escritura de cada número vale, así que los cuatro leen lo mismo. No necesita permisos nuevos. Si cambian las órdenes, hay que cambiar `COLA` en `dobles.js`.
 
 ## En línea
 
