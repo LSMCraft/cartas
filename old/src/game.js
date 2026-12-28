@@ -489,8 +489,8 @@ function start(m){
   for(const id of order){C[id]=make(id);C[id].e.style.display='none';put(id,G.DW/2,-G.ch,.7,0)}
   // se reparten una a una: dibujar todas a la vez daba un tirón mientras se acerca la cámara
   const me=run,sale=C[order[0]].e.style.transform;order.forEach((id,i)=>setTimeout(()=>{if(me!==run)return;const z=C[id].e.style,t=z.transform;z.transition='none';z.transform=sale;z.display='';C[id].e.offsetWidth;z.transition='';z.transform=t;snd('reparte',innerWidth*(.3+Math.random()*.4))},120+i*40));const sube=order.filter(rara),turno=()=>M.d?draftD():advance();if(!sube.length)return turno();
-  sube.forEach(antes);draw();const t0=350+order.length*40+600;sube.forEach((id,i)=>setTimeout(()=>{if(me===run)mejora(id)},t0+i*300)); // se elige cuando ya se ven las raras
-  setTimeout(()=>{if(me===run)turno()},t0+(sube.length-1)*300+1000);
+  sube.forEach(antes);draw();const t0=350+order.length*40+600,paso=Math.min(300,1200/sube.length);sube.forEach((id,i)=>setTimeout(()=>{if(me===run)mejora(id)},t0+i*paso)); // se elige cuando ya se ven las raras
+  setTimeout(()=>{if(me===run)turno()},t0+(sube.length-1)*paso+1000);
 }
 
 /* ---------- chat ---------- */
