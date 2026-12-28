@@ -49,7 +49,8 @@ node src/build.js src/arte src/arte/mano.woff2   # crea cartas.html
 | Archivo | Qué es |
 |---|---|
 | `index.html` | El juego publicado. Se genera, no se edita |
-| `old/index.html` | La versión anterior. Su código está en la etiqueta `clasico` |
+| `old/index.html` | La versión anterior. Se genera con `node old/src/build.js`, no se edita |
+| `old/src/` | Su código, con sus propias reglas y balance. El arte y las librerías son los de `src/` |
 | `beta/index.html` | Redirige al juego |
 | `src/engine.js` | Reglas, stats y bots, sin nada de pantalla |
 | `src/progreso.js` | Arenas, soles, cofres, rarezas y niveles |
@@ -93,6 +94,10 @@ node src/datos.js      # partidas reales en línea (pide acceso a Firebase)
 5. Volver a generar y publicar los permisos: sin eso, la base de datos rechaza la carta nueva.
 
 El arte sale de las fotos con `src/nuevas.py`. Las 14 primeras cartas se hicieron con `src/rectify.py` y `src/art.py`. Las fotos originales no están aquí.
+
+### Raras en la versión anterior
+
+En `/old` se elige entre 18 cartas. Claudio, Santiago, Rodrigo y Palma tienen un 25 % cada uno de salir en su versión rara, que ocupa su sitio. Sale de la semilla, así que los dos jugadores ven las mismas. Se cambia en `RARAS` y `SALE`, en `old/src/engine.js`.
 
 ## En línea
 
