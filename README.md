@@ -51,6 +51,7 @@ node src/build.js src/arte src/arte/mano.woff2   # crea cartas.html
 | `index.html` | El juego publicado. Se genera, no se edita |
 | `old/index.html` | La versión anterior. Se genera con `node old/src/build.js`, no se edita |
 | `old/src/` | Su código, con sus propias reglas y balance. `dobles.js` es el 2v2. El arte y las librerías son los de `src/` |
+| `old/src/sonidos/` | Sus sonidos: grabaciones CC0 de Kenney y rubberduck, recortadas con `old/src/sonidos.py`. Qué suena y a qué volumen está en `FX`, en `sonidos.js` |
 | `beta/index.html` | Redirige al juego |
 | `src/engine.js` | Reglas, stats y bots, sin nada de pantalla |
 | `src/progreso.js` | Arenas, soles, cofres, rarezas y niveles |

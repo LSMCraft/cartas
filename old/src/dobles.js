@@ -73,7 +73,7 @@ async function dobles(){
     }
   }catch(_){}
   if(tok===t)tok=null;if(t.off)return idle();if(!e){if(D)D.close();return menu()}
-  D.arranca();D.onsala=null;D.bot=e.s.map(p=>p?0:1);D.nom=e.s.map(p=>p?String(p[0]).slice(0,14):'');D.gira=Math.floor(die(e.g,'silla')*4);if(e.s.filter(Boolean).length>1)ding();
+  D.arranca();D.onsala=null;D.bot=e.s.map(p=>p?0:1);D.nom=e.s.map(p=>p?String(p[0]).slice(0,14):'');D.gira=Math.floor(die(e.g,'silla')*4);if(e.s.filter(Boolean).length>1){wake();snd('llega')}
   start({d:D,bots:LUGAR.map(s=>nivel(e.b[s])-1),seed:e.g>>>0});
 }
 const lado=s=>(s^M.d.seat)&1,mias=()=>M&&M.d?mine.filter(i=>M.d.own[i]===M.d.seat):mine; // lado 0: mi equipo
@@ -84,7 +84,7 @@ async function draftD(){
     if(!busy)arm(20,()=>choose(botPick(free,mine,theirs,3)));
     const e=await D.orden([s],s=>({p:lado(s)?botPick(free,theirs,mine,M.bots[s]):botPick(free,mine,theirs,M.bots[s])}));if(me!==run)return;disarm();if(!e)continue;
     if(!free.includes(e.p))return finish(-1);if(zid&&turn===0)shut();
-    D.own[e.p]=s;(lado(s)?theirs:mine).push(e.p);snd('slide');
+    D.own[e.p]=s;(lado(s)?theirs:mine).push(e.p);snd('desliza',en(e.p));
   }
   busy=true;D.va=-1;draw();tags();await wait(650);if(me!==run)return;
   const L=[],falta=LUGAR.slice(),de=s=>order.filter(i=>D.own[i]===s);lines=[null,null];phase='line';arm(30,()=>{lines=lineup(mias(),RATE)[0].slice(0,2);ready()});
@@ -96,7 +96,7 @@ async function draftD(){
   }
   const m=D.seat&1,yo=[m,m+2],el=[1-m,3-m],f=q=>q.flatMap(s=>L[s].slice(0,2)),h=q=>q.map(s=>L[s][2]);
   disarm();shut();S=newGame(f(yo),f(el),h(yo),h(el),M.seed,D.own);for(const c of S.f)C[c.id].hp=100;
-  phase='play';busy=true;snd('slide');draw();tags();await wait(900);if(me!==run)return;next(S,[]);busy=false;pasoD();
+  phase='play';busy=true;snd('baraja');draw();tags();await wait(900);if(me!==run)return;next(S,[]);busy=false;pasoD();
 }
 async function pasoD(){
   const me=run,D=M.d;
