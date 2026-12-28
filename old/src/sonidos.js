@@ -7,8 +7,8 @@ const FX={
   libro:[['libro',3,.85],['sordo',2]],rompe:[['rompe',.7],['cruje',.4,.9,.06]],
   poder:[['n',62,.5],['n',69,.5,.1]],onda:[['temblor',1.2,.8],['n',57,.5],['n',64,.4,.05]],grito:[['temblor',1.5],['sordo',1.2,.8]],achu:[['achu',.42,.9],['temblor',.9,.9,.05]],borra:[['raya',.5,.85],['pon',.6,.9,.1]],
   refuerzo:[['n',62,.5],['n',66,.5,.08],['n',69,.6,.16]],revive:[['n',57,.5],['n',62,.5,.09],['n',66,.5,.18],['n',74,.6,.27]],cura:[['n',69,.45],['n',74,.45,.12]],
-  raya:[['raya',.35,1.05,.1]],rara:[['n',69,.4],['n',74,.5,.08]],pasa:[['cruje',.4]],
-  boton:[['boton',.6]],tic:[['tic',.8]],chat:[['plop',.9]],
+  raya:[['raya',.35,1.05,.1]],rara:[['pon',.6,.92,.1]],pasa:[['cruje',.4]],
+  boton:[['boton',.42]],tic:[['tic',.8]],chat:[['plop',.9]],
   llega:[['n',67,.8],['n',72,.8,.13],['n',79,.8,.26]],gana:[['n',62,.5],['n',66,.5,.12],['n',69,.5,.24],['n',74,.65,.36],['n',66,.3,.36]],pierde:[['n',65,.55],['n',64,.55,.2],['n',63,.55,.4],['n',62,.6,.6],['n',57,.4,.6]],empate:[['n',64,.6],['n',64,.6,.18]]};
 let AC,salida,gesto=0;const TOMA={},ultima={};
 const abre=()=>{if(!AC){AC=new(window.AudioContext||webkitAudioContext)();const c=AC.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=6;c.attack.value=.002;c.release.value=.12;salida=AC.createGain();salida.gain.value=1.5;salida.connect(c).connect(AC.destination)}};
