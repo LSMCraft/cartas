@@ -8,13 +8,13 @@ const K = {
   claudio: {cls:'ágil',     atq:25,def:10,vel:70, weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ref:{t:'esq',v:2}},
   luis:    {cls:'genio',    atq:0, def:0, vel:0,  weak:[],                                       ab:'borra',  ref:{t:'turno',v:4}},
   rodrigo: {cls:'fuerte',   atq:35,def:10,vel:64, weak:['genio','pensador','potente'],           ab:'libro',  ref:{t:'cura',v:35}},
-  josep:   {cls:'potente',  atq:40,def:10,vel:105, weak:['potente','pensador','ligero'],          ab:'estornudo',ref:{t:'atq',v:20}},
+  josep:   {cls:'potente',  atq:38,def:10,vel:105, weak:['potente','pensador','ligero'],          ab:'estornudo',ref:{t:'atq',v:20}},
   marquina:{cls:'genio',    atq:10,def:0,vel:10, weak:[],                                       ab:'inmune', ref:{t:'inm',v:2}},
   diego:   {cls:'pensador', atq:30,def:0,vel:0,  weak:['genio','pensador','potente'],           ab:'reels',  ref:{t:'turno',v:3}},
-  pato:    {cls:'pensador', atq:20,def:25,vel:60, weak:['genio','pensador','tanque'],            ab:'grito',  ref:{t:'cura',v:30}},
+  pato:    {cls:'pensador', atq:20,def:23,vel:60, weak:['genio','pensador','tanque'],            ab:'grito',  ref:{t:'cura',v:30}},
   santiago:{cls:'tanque',   atq:30,def:15,vel:12, weak:['potente','velocista','ágil'],           ab:'aguante',ref:{t:'cura',v:30}},
-  palma:   {cls:'genio',    atq:20,def:10,vel:67, weak:['pensador','genio'],                     ab:'iq',     ref:{t:'turno',v:2}},
-  jack:    {cls:'potente',  atq:35,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
+  palma:   {cls:'genio',    atq:15,def:10,vel:67, weak:['pensador','genio'],                     ab:'iq',     ref:{t:'vel',v:10}},
+  jack:    {cls:'potente',  atq:33,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
   montes:  {cls:'ligero',   atq:30,def:12,vel:75,  weak:['potente','tanque','pensador'],          ab:'feo',    ref:{t:'turno',v:1}},
   franco:  {cls:'velocista',atq:30,def:5,vel:102,weak:['fuerte','potente','ágil','tanque'],     ab:'mano',   ref:{t:'vel',v:10}},
   jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:10}},
@@ -23,17 +23,17 @@ const K = {
   spc:     {nom:'Santiago PC',cls:'tanque',atq:30,def:15,vel:11,weak:['potente','velocista','ágil'],ab:'labia',ex:'aguante',ref:{t:'cura',v:35},ref2:{t:'atq',v:10}},
   rib:     {nom:'Rodrigo ¿Ibiza?',cls:'fuerte',atq:40,def:10,vel:66,weak:['genio','pensador','potente'],ab:'facundo',ref:{t:'vida',v:1}},
   // dos: otra habilidad que también se activa; se usa una por turno, en el orden que quiera
-  pol:     {nom:'Palma Olimpiadas',cls:'genio',atq:15,def:20,vel:76,weak:['pensador','genio'],ab:'iq2',dos:'regalada',ref:{t:'turno',v:2}},
+  pol:     {nom:'Palma Olimpiadas',cls:'genio',atq:10,def:10,vel:69,weak:['pensador','genio'],ab:'iq2',dos:'regalada',ref:{t:'vel',v:10}},
 };
 // Cada una de estas puede salir en su versión rara, que ocupa su sitio, con probabilidad SALE. Con 4 raras, el 10 % de las partidas no tiene ninguna; al añadir más, cada una sale algo menos y se ven más por partida
 const RARAS={claudio:'muni',santiago:'spc',rodrigo:'rib',palma:'pol'},sale=n=>.875/Math.sqrt(n),SALE=sale(Object.keys(RARAS).length);
-// tgt: enemy | self | foes (todos los rivales) | auto (el más sano) ; pasiva: no se activa
+// tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; pasiva: no se activa
 const AB = {
   aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
   piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:3,atq:45},
   reels:{tgt:'enemy',n:3}, grito:{tgt:'enemy',v:45}, aguante:{pas:1,atq:15,min:30,cura:25}, iq:{tgt:'foes',v:10},
   esquizo:{tgt:'self',atq:20}, feo:{tgt:'auto',v:70}, mano:{tgt:'self',x:3}, zzz:{tgt:'self'},
-  labia:{tgt:'enemy'}, serio:{pas:1,p:.05,v:500}, facundo:{tgt:'foes',v:30}, iq2:{tgt:'foes',v:10}, regalada:{tgt:'foes',v:25},
+  labia:{tgt:'enemy'}, serio:{pas:1,p:.05,v:500}, facundo:{tgt:'foes',v:30}, iq2:{tgt:'foes',v:10}, regalada:{tgt:'foes',v:35},
 };
 const R = {hp:100, min:5, weak:1.5, revive:30, low:40}; // low: con menos vida que esto se activa el refuerzo propio
 
@@ -47,9 +47,12 @@ function fighter(id,side,seed){
   if(id==='diego')c.vel=rnd(8,98,10,'v');          // velocidades, así que nunca hay empates
   return c;
 }
+// sale de la banca con la def que le hayan quitado allí
+const entra=(s,id,side)=>{const c=fighter(id,side,s.seed);c.def-=s.bd[side];return c};
+// bd: def que ha perdido la banca de cada lado
 // own: en 2v2, la silla de cada carta. El suplente entra por una carta de su dueño
-const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,own=null)=>({seed,own,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],cur:-1,round:1,win:-1,b:false,bn:0});
-const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
+const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,own=null)=>({seed,own,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],bd:[0,0],cur:-1,round:1,win:-1,b:false,bn:0});
+const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],bd:s.bd.slice(),f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
 const guess=s=>{const n=clone(s);n.seed=Math.random()*4294967296>>>0;return n}; // para pensar sin ver lo que aún no salió
 const st=(c,k)=>{let v=c[k];for(const b of c.buffs)v+=b[k]||0;return v};
 const isWeak=(t,a)=>K[t.id].weak.includes(K[a.id].cls);
@@ -98,7 +101,7 @@ function kill(s,t,ev,rev){
   if(rev&&t.vida>0){t.vida--;t.hp=R.revive;ev.push({e:'revive',t:i,hp:t.hp});return}
   t.hp=0;t.alive=false;ev.push({e:'die',t:i});
   const H=s.h[t.side],j=s.own?H.findIndex(x=>s.own[x]===s.own[t.id]):0;
-  if(H.length&&j>=0){const c=fighter(H.splice(j,1)[0],t.side,s.seed);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side:c.side})} // entra un suplente, juega desde la ronda siguiente
+  if(H.length&&j>=0){const c=entra(s,H.splice(j,1)[0],t.side);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side:c.side})} // entra un suplente, juega desde la ronda siguiente
 }
 function attack(s,a,t,ev){
   const ti=s.f.indexOf(t); ev.push({e:'hit',a:s.f.indexOf(a),t:ti});
@@ -124,9 +127,9 @@ function cast(s,c,t,ev){
     case'esquizo':c.burst++;c.bt=++s.bn;c.buffs.push({atq:A.atq,n:2});break; // el +20 es para el turno que gana
     case'mano':c.buffs.push({atq:c.atq*A.x,def:Math.max(0,c.def)*A.x,vel:c.vel*A.x,n:2});break;
     case'zzz':break; // dormir es su turno
-    case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def-=A.v;break;
+    case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def-=A.v;s.bd[0]+=A.v;s.bd[1]+=A.v;break;
     case'facundo':case'regalada':for(const x of foes(s,c))if(x.imm<=0)hurt(s,x,A.v,ev);break;
-    case'iq':case'iq2':for(const x of foes(s,c))if(x.imm<=0)x.def-=A.v;break;
+    case'iq':case'iq2':for(const x of foes(s,c))if(x.imm<=0)x.def-=A.v;s.bd[1-c.side]+=A.v;break;
     case'inmune':c.imm=A.n+1;c.gone=true;c.atq+=A.atq;break;
     case'reels':t.freeze+=A.n;break;
   }
@@ -192,7 +195,8 @@ function value(s,side){
     if(c.dos&&!c.dosu&&!(c.dos==='regalada'&&s.luis[1-c.side]))u+=18;
     v+=(c.side===side?1:-1)*(u+22);
   }
-  return v+(s.h[side].length-s.h[1-side].length)*95;
+  const banca=i=>s.h[i].length*(95-s.bd[i]);
+  return v+banca(side)-banca(1-side);
 }
 function greedy(s,noise=0){
   const side=s.f[s.cur].side;let b=null,bv=-1e9;
@@ -216,7 +220,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[b]-rate[a]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:50,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:44,muni:57,spc:53,rib:55,pol:55};
+const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:44,muni:57,spc:53,rib:55,pol:57};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200
@@ -228,4 +232,4 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
 const SNAKE4=[0,1,2,3,3,2,1,0,0,1,2,3]; // 2v2: las sillas 0 y 2 contra la 1 y la 3
-if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};
+if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};

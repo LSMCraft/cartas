@@ -7,7 +7,7 @@ const POS={guti:[520,298,352,402],lucciano:[533,295,352,406],camela:[533,307,360
  muni:[534,226,285,352],spc:[530,223,292,362],rib:[522,234,331,403],pol:[526,257,340,413]};
 const sg=(id,p)=>p+K[id].ref.v;
 const RP={guti:[48,302,sg('guti','+'),'azul'],camela:[24,298,sg('camela','+'),'naranja',['v',366]],sebas:[26,304,sg('sebas','+'),'amarillo',['v',372]],claudio:[28,314,sg('claudio','+'),'azul'],rodrigo:[38,315,sg('rodrigo','+'),'rojo',['v',374]],
- josep:[24,309,sg('josep','+'),'naranja'],pato:[26,311,sg('pato','+'),'azul',['v',372]],santiago:[60,288,sg('santiago','+'),'azul',['v',362]],palma:[22,311,sg('palma','+'),'morado'],diego:[34,300,sg('diego','x'),'morado'],
+ josep:[24,309,sg('josep','+'),'naranja'],pato:[26,311,sg('pato','+'),'azul',['v',372]],santiago:[60,288,sg('santiago','+'),'azul',['v',362]],palma:[22,311,sg('palma','+'),'morado',['l',366]],diego:[34,300,sg('diego','x'),'morado'],
  luis:[50,304,sg('luis',''),'negro'],marquina:[66,481,sg('marquina','x'),'negro'],tio:[28,310,sg('tio','+'),'morado',['t',362],['e',412]],
  jack:[44,308,sg('jack','+'),'morado'],montes:[56,320,sg('montes','+'),'morado'],franco:[42,321,sg('franco','+'),'morado'],jorge:[48,318,sg('jorge','+'),'morado']};
 const TX={
@@ -23,7 +23,7 @@ const TX={
  serio:['Voy a jugar en serio','azul',`Cada ataque tiene ${AB.serio.p*100}% de probabilidad de hacer ${AB.serio.v} de daño.`],labia:['Labia','azul','Usa la habilidad de un rival contra quien elija.'],
  facundo:['Facundo fue añadido por Rodrigo Alarcón en el chat del grupo...','azul',`Aparece Facundo, se roba la flak de Rodrigo y ${AB.facundo.v} puntos de vida de los 3 rivales.`],
  iq2:['Mi IQ es superior al promedio','azul',`−${AB.iq2.v} def a todos los rivales.`],regalada:['Una victoria... ¿regalada?','azul',`Si no hay un Luis en la baraja rival, quita ${AB.regalada.v} de vida a sus 3 cartas.`]};
-const GR={v:'vida',t:'turnos',e:'extra','-':'menos','−':'menos','+':'mas','x':'por'};
+const GR={v:'vida',l:'vel',t:'turnos',e:'extra','-':'menos','−':'menos','+':'mas','x':'por'};
 const num=(t,c)=>`<span class="n"${c?` style="color:${c}"`:''}>${[...String(t)].map(d=>`<i class="g g_${GR[d]||d}"></i>`).join('')}</span>`;
 const tier=(k,v)=>COL[k==='vel'?(v<=55?'azul':v<=65?'amarillo':v<=80?'morado':v<100?'rojo':'naranja'):(v<=15?'azul':v<=20?'amarillo':v<=30?'morado':v<=40?'rojo':'naranja')];
 
@@ -42,7 +42,7 @@ function nums(id,v){ // v = {atq,def,vel} o null: valores impresos
   return ['atq','def','vel'].map((s,i)=>{
     const at=`left:${pct(p[0],640)};top:${pct(p[i+1],760)};`;
     if(!v&&(id==='luis'||(id==='diego'&&s==='vel'))){const q='q_'+id,z=META.sizes[q];return `<div class="q ${q}" style="${at}width:${pct(z[0],640)};height:${pct(z[1],760)}"></div>`}
-    const x=v?v[s]:k[s];return num(x,tier(s,x)).replace('class="n"',`class="n" data-k="${s}"`).replace('style="','style="'+at);
+    const x=v?v[s]:k[s]-(s==='def'&&S?S.bd[S.h.findIndex(h=>h.includes(id))]||0:0);return num(x,tier(s,x)).replace('class="n"',`class="n" data-k="${s}"`).replace('style="','style="'+at);
   }).join('');
 }
 const sinDos=c=>c.dosu||(c.dos==='regalada'&&S.luis[1-c.side]); // ya usada, o hay un Luis enfrente
@@ -262,7 +262,9 @@ async function play(x){
       else if(['triste','atrapa','borra','fallo','labia'].includes(e.ab))await leap(c,t,()=>snd(e.ab==='borra'?'borra':'toque',en(t)));
       else if(AB[e.ab].tgt==='foes'){ // golpea a todos a la vez
         snd(e.ab==='estornudo'?'achu':'onda',en(c));wave(c);shake(desk.parentNode,e.ab==='estornudo'?10:4);await wait(200);
-        S.f.forEach((q,j)=>{if(!q.alive||(e.ab!=='estornudo'&&q.side===side))return;shake(lift(q.id),12);if(n.f[j].id===q.id)q.def=n.f[j].def;paint(q)});await wait(620)}
+        S.f.forEach((q,j)=>{if(!q.alive||(e.ab!=='estornudo'&&q.side===side))return;shake(lift(q.id),12);if(n.f[j].id===q.id)q.def=n.f[j].def;paint(q)});
+        S.h.forEach((h,sd)=>{if(S.bd[sd]===n.bd[sd])return;S.bd[sd]=n.bd[sd];for(const q of h){shake(lift(q),12);const w=C[q].e.querySelector('.nums');w.innerHTML=nums(q);w.querySelector('[data-k=def]')?.classList.add('pop')}}); // la banca
+        await wait(620)}
       else if(e.ab==='grito'||e.ab==='feo'){snd('grito',en(c));shake(desk.parentNode,10);shake(lift(t),12);await wait(420)}
       else{snd('poder',en(c));shake(lift(c),9);if(e.ab==='reels')shake(lift(t));await wait(360)}
     }
@@ -272,7 +274,7 @@ async function play(x){
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('refuerzo',en(q));o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
     else if(e.e==='heal'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t];if(v.id===q)o.atq=v.atq;C[q].hp=e.hp;paint(o);floatN(q,'+'+e.n,COL.verde);snd('cura',en(q));await wait(750)}
-    else if(e.e==='in'){S.h[e.side]=S.h[e.side].filter(q=>q!==e.id);S.f[e.t]=n.f[e.t].id===e.id?{...n.f[e.t]}:fighter(e.id,e.side);C[e.id].hp=100;snd('desliza');setTimeout(()=>{if(me===run)snd('pon',en(e.id))},260);draw();await wait(620)}
+    else if(e.e==='in'){S.h[e.side]=S.h[e.side].filter(q=>q!==e.id);S.f[e.t]=n.f[e.t].id===e.id?{...n.f[e.t]}:entra(S,e.id,e.side);C[e.id].hp=100;snd('desliza');setTimeout(()=>{if(me===run)snd('pon',en(e.id))},260);draw();await wait(620)}
     else if(e.e==='skip'){snd('pasa',en(id(e.t)));shake(lift(id(e.t)),5);await wait(420)}
     else if(e.e==='turn')turnEv=e;
     else if(e.e==='end'){S=n;return finish(e.w)}
