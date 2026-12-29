@@ -17,7 +17,7 @@ const K = {
   jack:    {cls:'potente',  atq:33,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
   montes:  {cls:'ligero',   atq:30,def:12,vel:75,  weak:['potente','tanque','pensador'],          ab:'feo',    ref:{t:'turno',v:1}},
   franco:  {cls:'velocista',atq:30,def:5,vel:102,weak:['fuerte','potente','ágil','tanque'],     ab:'mano',   ref:{t:'vel',v:10}},
-  jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:20}},
+  jorge:   {cls:'ágil',     atq:0, def:30,vel:0,    weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:10}},
   // ex: segunda habilidad. ref2: la otra mitad de su refuerzo
   muni:    {nom:'Claudio Muni',cls:'ágil',atq:26,def:10,vel:72,weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ex:'serio',ref:{t:'turno',v:2},ref2:{t:'vel',v:10}},
   spc:     {nom:'Santiago PC',cls:'tanque',atq:30,def:15,vel:11,weak:['potente','velocista','ágil'],ab:'labia',ex:'aguante',ref:{t:'cura',v:35},ref2:{t:'atq',v:10}},
@@ -32,12 +32,12 @@ const pel=id=>id[0]==='~'?id.slice(1):id,rv=id=>id[0]==='~'?id.slice(1):'~'+id;
 for(const i of Object.keys(K))Object.defineProperty(K,'~'+i,{get:()=>K[i],enumerable:false});
 // de más a menos sano; las raras, como su carta base. Una carta base nueva tiene que estar aquí
 const SANO='marquina jorge diego luis palma montes tio guti sebas rodrigo camela pato claudio franco santiago jack josep lucciano'.split(' '),BASES={muni:'claudio',spc:'santiago',rib:'rodrigo',pol:'palma'},sano=id=>SANO.indexOf(BASES[pel(id)]||pel(id));
-// tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; pasiva: no se activa
+// tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; inf: sin límite de usos ; pasiva: no se activa
 const AB = {
-  aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
+  aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto',v:60}, atrapa:{tgt:'enemy'},
   piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:4,atq:45},
   reels:{tgt:'enemy',n:3}, grito:{tgt:'enemy',v:45}, aguante:{pas:1,atq:15,min:30,cura:15}, iq:{tgt:'foes',v:10},
-  esquizo:{tgt:'self',atq:20}, feo:{tgt:'auto',v:70}, mano:{tgt:'self',x:3}, zzz:{tgt:'self'},
+  esquizo:{tgt:'self',atq:20}, feo:{tgt:'auto',v:90}, mano:{tgt:'self',x:3}, zzz:{tgt:'auto',inf:1},
   labia:{tgt:'enemy'}, serio:{pas:1,p:.05,v:500}, facundo:{tgt:'foes',v:30}, iq2:{tgt:'foes',v:10}, regalada:{tgt:'foes',v:35},
 };
 const R = {hp:150, min:5, weak:1.5, revive:30, low:50}; // low: con menos vida que esto se activa el refuerzo propio
@@ -77,6 +77,7 @@ function abTargets(s,c){
   const F=foes(s,c), hit=F.filter(t=>t.imm<=0);
   switch(c.ab){
     case'fallo':case'feo':{const m=Math.min(...hit.map(t=>sano(t.id)));return hit.filter(t=>sano(t.id)===m)}
+    case'zzz':{const L=s.f.filter(t=>t.alive&&t!==c&&t.ab!=='zzz'),m=Math.min(...L.map(t=>sano(t.id)));return L.filter(t=>sano(t.id)===m)} // de los dos lados. A otro que duerme no: se pasarían el turno sin fin
     case'atrapa':return F.filter(t=>!t.used&&t.ab!=='atrapa');
     case'labia':return F.filter(t=>!AB[t.ab].pas&&t.ab!=='labia'&&t.ab!=='atrapa');
     case'estornudo':case'iq':case'iq2':return F;
@@ -87,7 +88,7 @@ function abTargets(s,c){
 }
 function abDmg(s,c,t){
   switch(c.ab){case'libro':case'grito':case'feo':return AB[c.ab].v;
-    case'fallo':return Math.ceil(t.hp/2);case'triste':return 500} return 0;
+    case'fallo':return Math.ceil(t.hp*AB.fallo.v/100);case'triste':return 500} return 0;
 }
 function hurt(s,t,n,ev){
   const i=s.f.indexOf(t); t.hp-=n; ev.push({e:'hurt',t:i,n,hp:Math.max(0,t.hp)});
@@ -129,14 +130,14 @@ function cast(s,c,t,ev){
     case'bombeo':c.buffs.push({atq:A.atq,n:A.n+1});heal(c,ci,A.cura,ev);break;
     case'triste':hurt(s,t,500,ev);kill(s,c,ev);break;
     case'borra':kill(s,t,ev);kill(s,c,ev);break;
-    case'fallo':hurt(s,t,Math.ceil(t.hp/2),ev);break;
+    case'fallo':hurt(s,t,Math.ceil(t.hp*A.v/100),ev);break;
     case'labia':c.ab=t.ab;c.used=false;ev.push({e:'steal',a:ci,t:ti});return false; // la copia: ahora elige contra quién
     case'atrapa':c.ab=t.ab;c.used=false;t.used=true;t.ab='atrapa';ev.push({e:'steal',a:ci,t:ti});return false;
     case'libro':hurt(s,t,A.v,ev);c.def=1;break;
     case'grito':case'feo':hurt(s,t,A.v,ev);break;
     case'esquizo':c.burst++;c.bt=++s.bn;c.buffs.push({atq:A.atq,n:2});break; // el +20 es para el turno que gana
     case'mano':c.buffs.push({atq:c.atq*A.x,def:Math.max(0,c.def)*A.x,vel:c.vel*A.x,n:2});break;
-    case'zzz':break; // dormir es su turno
+    case'zzz':c.used=false;t.burst++;t.bt=++s.bn;break;
     case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def-=A.v;s.bd[0]+=A.v;s.bd[1]+=A.v;break;
     case'facundo':case'regalada':for(const x of foes(s,c))if(x.imm<=0)hurt(s,x,A.v,ev);break;
     case'iq':case'iq2':for(const x of foes(s,c))if(x.imm<=0)x.def-=A.v;s.bd[1-c.side]+=A.v;break;
@@ -210,7 +211,7 @@ function value(s,side){
     const kill=Math.max(...F.map(t=>Math.min(1,raw(c,t,st(c,'atq'))/t.hp)));
     let life=(c.hp+c.vida*R.revive+c.esq*inn+(c.ab==='piscinazo'&&!c.used?inn*(AB.piscinazo.n-(c.pis||0)):0))/Math.max(8,inn);
     if(c.imm>0)life=c.gone?c.imm*.9:life+c.imm*.5;
-    let u=(12+out+10*kill)*Math.min(6,Math.sqrt(life)*1.9)+out*c.burst*.75-out*c.freeze*.9+st(c,'vel')*.08;
+    let u=(12+out+10*kill)*Math.min(6,Math.sqrt(life)*1.9)+out*(c.burst+(s.b&&s.f[s.cur]===c?1:0))*.75-out*c.freeze*.9+st(c,'vel')*.08;
     if(!c.used&&!AB[c.ab].pas&&c.ab!=='zzz')u+=c.ab==='triste'||c.ab==='borra'?26:18;
     if(c.dos&&!c.dosu&&!(c.dos==='regalada'&&s.luis[1-c.side]))u+=18;
     v+=(c.side===side?1:-1)*(u+22);
@@ -240,7 +241,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[pel(b)]-rate[pel(a)]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:49,muni:57,spc:53,rib:55,pol:57};
+const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:40,muni:57,spc:53,rib:55,pol:57};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200

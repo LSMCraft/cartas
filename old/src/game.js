@@ -12,14 +12,14 @@ const RP={guti:[48,302,sg('guti','+'),'azul'],camela:[24,298,sg('camela','+'),'n
  jack:[44,308,sg('jack','+'),'morado'],montes:[56,320,sg('montes','+'),'morado'],franco:[42,321,sg('franco','+'),'morado'],jorge:[48,318,sg('jorge','+'),'morado']};
 const TX={
  aire:['Segundo aire','rojo',`+${AB.aire.cura} vida. +${AB.aire.v} atq y vel por ${AB.aire.n} turnos.`],bombeo:['Bombeo brother','rojo',`+${AB.bombeo.cura} vida. +${AB.bombeo.atq} atq por ${AB.bombeo.n} turnos.`],
- triste:['Historia triste','amarillo','500 de daño emocional. Él también se va.'],fallo:['Al fallo','rojo','Media vida menos al rival más sano.'],
+ triste:['Historia triste','amarillo','500 de daño emocional. Él también se va.'],fallo:['Al fallo','rojo',`El rival más sano pierde el ${AB.fallo.v}% de su vida.`],
  atrapa:['Atrapa la bola','naranja','Roba la habilidad de un rival.'],piscinazo:['Piscinazo','morado',`Los ${AB.piscinazo.n} primeros golpes no le hacen daño. Gana un turno por cada uno.`],
  borra:['¿?...','verde','Borra una carta rival. Luego se borra él.'],libro:['Librazo','naranja',`${AB.libro.v} de daño. Su def queda en 1.`],
  estornudo:['Estornudo explosivo','rojo',`−${AB.estornudo.v} def a todos. A los suyos también.`],inmune:['¡¿?!','negro',`Inmune y +${AB.inmune.atq} atq por ${AB.inmune.n} turnos. Luego se va.`],
  reels:['Reels infinitos','morado',`Un rival pierde ${AB.reels.n} turnos.`],grito:['Gemido atómico','morado',`${AB.grito.v} de daño.`],
  aguante:['Aguante','azul',`Al bajar de ${AB.aguante.min} de vida: +${AB.aguante.cura} vida y +${AB.aguante.atq} atq.`],iq:['Mi IQ es superior al promedio','rojo',`−${AB.iq.v} def a todos los rivales. El primer golpe de un fuerte no le hace nada.`],
  esquizo:['Ataque de esquizofrenia','morado',`+1 turno. +${AB.esquizo.atq} de daño en ese turno.`],feo:['Te miro feo','morado',`El rival más sano recibe ${AB.feo.v} de daño.`],
- mano:['MANO...','rojo',`Se molesta: +${AB.mano.x*100}% a todas sus stats por un turno.`],zzz:['Zzz...','morado','Jorge pierde un turno.'],
+ mano:['MANO...','rojo',`Se molesta: +${AB.mano.x*100}% a todas sus stats por un turno.`],zzz:['Zzz... ∞','morado','Le da su turno al más sano, sea rival o compañero.'],
  serio:['Voy a jugar en serio','azul',`Cada ataque tiene ${AB.serio.p*100}% de probabilidad de hacer ${AB.serio.v} de daño.`],labia:['Labia','azul','Usa la habilidad de un rival contra quien elija.'],
  facundo:['Facundo fue añadido por Rodrigo Alarcón en el chat del grupo...','azul',`Aparece Facundo, se roba la flak de Rodrigo y ${AB.facundo.v} puntos de vida de los 3 rivales.`],
  iq2:['Mi IQ es superior al promedio','azul',`−${AB.iq2.v} def a todos los rivales.`],regalada:['Una victoria... ¿regalada?','azul',`Si no hay un Luis en la baraja rival, quita ${AB.regalada.v} de vida a sus 3 cartas.`]};
@@ -261,7 +261,7 @@ async function play(x){
     if(e.e==='hit'){await leap(id(e.a),id(e.t),()=>{const n=nx&&nx.e==='hurt'?nx.n:0;snd(n?'golpe':'nada',en(id(e.t)),n?Math.min(1.35,.6+n/60):1);shake(lift(id(e.t)));if(nx&&nx.e==='block')floatN(id(e.t),0);else if(nx){floatN(id(e.t),-nx.n);C[id(e.t)].hp=nx.hp;paint(S.f[e.t])}});if(nx&&nx.e==='hurt')i++}
     else if(e.e==='block'){if(kept.f[e.t].imm<=0&&kept.f[e.t].esq<=0||e.ab)await peek(e.t)}
     else if(e.e==='cast'){
-      const c=id(e.a),t=id(e.t);if(aj){if(S.f[e.a].dos)C[c].e.querySelectorAll('.hab').forEach(h=>h.classList.toggle('no',(h.dataset.h==='dos')!==(x.k==='dos')));await show(c,1900)}else await wait(150);
+      const c=id(e.a),t=id(e.t);if(aj){if(S.f[e.a].dos)C[c].e.querySelectorAll('.hab').forEach(h=>h.classList.toggle('no',(h.dataset.h==='dos')!==(x.k==='dos')));if(e.ab!=='zzz'||!C[c].zz)await show(c,1900);C[c].zz=e.ab==='zzz'}else await wait(150); // la que se repite solo se enseña la primera vez
       if(e.ab==='libro'){await throwBook(c,t);snd('libro',en(t))}
       else if(['triste','atrapa','borra','fallo','labia'].includes(e.ab))await leap(c,t,()=>snd(e.ab==='borra'?'borra':'toque',en(t)));
       else if(AB[e.ab].tgt==='foes'){ // golpea a todos a la vez
@@ -270,7 +270,7 @@ async function play(x){
         S.h.forEach((h,sd)=>{if(S.bd[sd]===n.bd[sd])return;S.bd[sd]=n.bd[sd];for(const q of h){shake(lift(q),12);const w=C[q].e.querySelector('.nums');w.innerHTML=nums(q);w.querySelector('[data-k=def]')?.classList.add('pop')}}); // la banca
         await wait(620)}
       else if(e.ab==='grito'||e.ab==='feo'){snd('grito',en(c));shake(desk.parentNode,10);shake(lift(t),12);await wait(420)}
-      else{snd('poder',en(c));shake(lift(c),9);if(e.ab==='reels')shake(lift(t));await wait(360)}
+      else{snd('poder',en(c));shake(lift(c),9);if(e.ab==='reels'||e.ab==='zzz')shake(lift(t));await wait(360)}
     }
     else if(e.e==='hurt'){const q=id(e.t);shake(lift(q),10);floatN(q,-e.n);C[q].hp=e.hp;paint(S.f[e.t]);await wait(520)}
     else if(e.e==='revive'){await wait(200);C[id(e.t)].hp=e.hp;snd('revive',en(id(e.t)));draw();await wait(500)}

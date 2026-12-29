@@ -14,7 +14,7 @@ La versión anterior, con elección de cartas y ELO, sigue en https://lsmcraft.g
 
 **Daño.** Ataque menos defensa del rival, mínimo 5. Si el rival es débil contra la clase del atacante, ×1,5.
 
-**Habilidad.** Una vez por partida. Está detrás de la carta.
+**Habilidad.** Una vez por partida, menos la que lleva ∞. Está detrás de la carta.
 
 **Refuerzo.** Salta solo, una vez, cuando la carta baja de 50 de vida.
 
