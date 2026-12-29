@@ -16,11 +16,11 @@ La versión anterior, con elección de cartas y ELO, sigue en https://lsmcraft.g
 
 **Habilidad.** Una vez por partida. Está detrás de la carta.
 
-**Refuerzo.** Salta solo, una vez, cuando la carta baja de 40 de vida.
+**Refuerzo.** Salta solo, una vez, cuando la carta baja de 50 de vida.
 
 **Turnos extra.** Se juegan en el momento, interrumpiendo la ronda.
 
-**Bajas.** Todas empiezan con 100 de vida y no pasan de ahí. Si una cae y quedan dos suplentes, su dueño elige cuál entra (45 segundos en línea); si queda uno, entra solo. Juega desde la ronda siguiente.
+**Bajas.** Todas empiezan con 150 de vida y no pasan de ahí. Si una cae y quedan dos suplentes, su dueño elige cuál entra (45 segundos en línea); si queda uno, entra solo. Juega desde la ronda siguiente.
 
 **Final.** Gana quien deja al otro sin cartas. Si caen todas a la vez, o tras 60 rondas, es empate.
 

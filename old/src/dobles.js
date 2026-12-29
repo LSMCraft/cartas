@@ -95,7 +95,7 @@ async function draftD(){
     L[e.s]=e.l;falta.splice(falta.indexOf(e.s),1);if(e.s===D.seat){disarm();lines=e.l.slice(0,2)}tags(falta);
   }
   const m=D.seat&1,yo=[m,m+2],el=[1-m,3-m],f=q=>q.flatMap(s=>L[s].slice(0,2)),h=q=>q.map(s=>L[s][2]);
-  disarm();shut();S=newGame(f(yo),f(el),h(yo),h(el),M.seed,D.own);for(const c of S.f)C[c.id].hp=100;
+  disarm();shut();S=newGame(f(yo),f(el),h(yo),h(el),M.seed,D.own);for(const c of S.f)C[c.id].hp=R.hp;
   phase='play';busy=true;snd('baraja');draw();tags();await wait(900);if(me!==run)return;next(S,[]);busy=false;pasoD();
 }
 async function pasoD(){

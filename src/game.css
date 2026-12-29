@@ -45,7 +45,7 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 .hp .n{font-size:calc(17*var(--u))}
 .bar{position:relative;flex:1;height:calc(9*var(--u));border:calc(1.4*var(--u)) solid #5b5650;border-radius:5px 4px 6px 4px;overflow:hidden;transform:rotate(-.4deg)}
 .bar u{display:block;height:100%;background:repeating-linear-gradient(115deg,#d8362a 0 3px,#e5675c 3px 4.5px);transition:width .45s}
-.bar::after{content:"";position:absolute;left:40%;top:0;bottom:0;width:calc(1.6*var(--u));background:#3d3a37}
+.bar::after{content:"";position:absolute;left:var(--low);top:0;bottom:0;width:calc(1.6*var(--u));background:#3d3a37}
 .low .bar::after{display:none}
 .tk{display:flex;gap:calc(3*var(--u))}.tk s{width:calc(2.5*var(--u));height:calc(14*var(--u));background:#2b2a29;transform:rotate(7deg);border-radius:2px}
 .st{display:none;justify-content:space-between;margin:2px 6% 0}.st .n{font-size:calc(14*var(--u))}

@@ -27,6 +27,7 @@ const GR={v:'vida',l:'vel',t:'turnos',e:'extra','-':'menos','−':'menos','+':'m
 const num=(t,c)=>`<span class="n"${c?` style="color:${c}"`:''}>${[...String(t)].map(d=>`<i class="g g_${GR[d]||d}"></i>`).join('')}</span>`;
 const tier=(k,v)=>COL[k==='vel'?(v<=55?'azul':v<=65?'amarillo':v<=80?'morado':v<100?'rojo':'naranja'):(v<=15?'azul':v<=20?'amarillo':v<=30?'morado':v<=40?'rojo':'naranja')];
 
+document.documentElement.style.setProperty('--low',100*R.low/R.hp+'%'); // la raya de la barra de vida: donde salta el refuerzo
 let phase,S,C={},order,mine,theirs,busy=false,flipped=false,focus=null,run=0;
 const desk=$('#desk'),fx=$('#fx');
 
@@ -77,7 +78,7 @@ function make(id){
   const e=document.createElement('div');e.className='card';e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',nom(id));
   e.innerHTML=`<div class="lift"><svg class="spot" viewBox="0 0 200 240" preserveAspectRatio="none"><path d="M3 5C60 1 140 3 197 2c2 70 0 160 2 235-60 3-140 0-197 2C0 160 3 80 3 5z"/></svg><div class="flip">${front(id)}${back(id)}</div></div><div class="under"><div class="hp"><div class="bar"><u></u></div><span class="hn"></span><span class="tk"></span></div><div class="st"></div></div><div class="pv"></div><div class="nom">${ncon(id)}</div><button class="fl" aria-label="Voltear">${IC}</button>`;
   e.querySelector('.nums').innerHTML=nums(id);desk.append(e);
-  const c={id,e,rot:(Math.random()*5-2.5),hp:100};let long=false;
+  const c={id,e,rot:(Math.random()*5-2.5),hp:R.hp};let long=false;
   e.addEventListener('pointerdown',v=>{long=false;clearTimeout(lp);lp=setTimeout(()=>{long=true;zoom(id)},480)});
   for(const n of['pointerup','pointerleave','pointercancel'])e.addEventListener(n,()=>clearTimeout(lp));
   e.addEventListener('contextmenu',v=>{v.preventDefault();clearTimeout(lp);long=true;zoom(id)});
@@ -151,7 +152,7 @@ function paint(c){
   const o=C[c.id],e=o.e,v={atq:st(c,'atq'),def:st(c,'def'),vel:st(c,'vel')},key=[v.atq,v.def,v.vel].join();
   if(o.key!==key){const p=o.v;e.querySelector('.nums').innerHTML=nums(c.id,v);if(p)for(const k in v)if(p[k]!==v[k])e.querySelector(`[data-k=${k}]`).classList.add('pop');
     e.querySelector('.st').innerHTML=['atq','def','vel'].map(k=>num(v[k],tier(k,v[k]))).join('');o.key=key;o.v=v}
-  const h=o.hp;e.querySelector('.bar u').style.width=Math.min(100,h)+'%';e.querySelector('.hn').innerHTML=num(h);
+  const h=o.hp;e.querySelector('.bar u').style.width=Math.min(100,100*h/R.hp)+'%';e.querySelector('.hn').innerHTML=num(h);
   const n=c.freeze||c.imm;e.querySelector('.tk').innerHTML='<s></s>'.repeat(n);
   const ab=c.ab+c.used+c.exu+c.dosu;if(o.ab!==ab){o.ab=ab;e.querySelector('.back').outerHTML=back(c.id,c)}
 }
@@ -218,7 +219,7 @@ async function play(x){
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('zap');o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
     else if(e.e==='heal'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t];if(v.id===q)o.atq=v.atq;C[q].hp=e.hp;paint(o);floatN(q,'+'+e.n,COL.verde);snd('slide');await wait(750)}
-    else if(e.e==='in'){S.h[e.side]=S.h[e.side].filter(q=>q!==e.id);S.f[e.t]=n.f[e.t].id===e.id?{...n.f[e.t]}:entra(S,e.id,e.side);C[e.id].hp=100;snd('slide');draw();await wait(620)}
+    else if(e.e==='in'){S.h[e.side]=S.h[e.side].filter(q=>q!==e.id);S.f[e.t]=n.f[e.t].id===e.id?{...n.f[e.t]}:entra(S,e.id,e.side);C[e.id].hp=R.hp;snd('slide');draw();await wait(620)}
     else if(e.e==='skip'){shake(lift(id(e.t)),5);await wait(420)}
     else if(e.e==='turn')turnEv=e;
     else if(e.e==='end'){S=n;return finish(e.w)}

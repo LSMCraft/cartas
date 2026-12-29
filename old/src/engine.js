@@ -35,7 +35,7 @@ const AB = {
   esquizo:{tgt:'self',atq:20}, feo:{tgt:'auto',v:70}, mano:{tgt:'self',x:3}, zzz:{tgt:'self'},
   labia:{tgt:'enemy'}, serio:{pas:1,p:.05,v:500}, facundo:{tgt:'foes',v:30}, iq2:{tgt:'foes',v:10}, regalada:{tgt:'foes',v:35},
 };
-const R = {hp:100, min:5, weak:1.5, revive:30, low:40}; // low: con menos vida que esto se activa el refuerzo propio
+const R = {hp:150, min:5, weak:1.5, revive:30, low:50}; // low: con menos vida que esto se activa el refuerzo propio
 
 // azar compartido: sale de la semilla y del nombre, así dos aparatos con la misma semilla ven lo mismo
 function die(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCodeAt(0),2654435761)>>>0;h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;return((h^h>>>16)>>>0)/4294967296}
@@ -90,7 +90,7 @@ function hurt(s,t,n,ev){
   const ag=t.ab==='aguante'&&!t.used,ax=t.ex==='aguante'&&!t.exu;
   if((ag||ax)&&t.hp<AB.aguante.min){if(ag)t.used=true;else t.exu=true;t.atq+=AB.aguante.atq;ev.push({e:'pas',t:i});heal(t,i,AB.aguante.cura,ev)}
 }
-function heal(t,i,n,ev){n=Math.min(n,R.hp-t.hp);if(n>0){t.hp+=n;ev.push({e:'heal',t:i,n,hp:t.hp})}} // nunca pasa de 100
+function heal(t,i,n,ev){n=Math.min(n,R.hp-t.hp);if(n>0){t.hp+=n;ev.push({e:'heal',t:i,n,hp:t.hp})}} // nunca pasa de la vida inicial
 function refuerzo(s,t,i,ev){ // una sola vez, cuando le queda poca vida
   t.low=true;const L=[K[t.id].ref,K[t.id].ref2].filter(Boolean),cu=L.find(r=>r.t==='cura');
   for(const r of L)if(r.t==='atq'||r.t==='def'||r.t==='vel')t[r.t]+=r.v;
