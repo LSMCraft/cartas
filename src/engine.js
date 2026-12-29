@@ -30,6 +30,8 @@ const NIVEL={max:10,atq:1,def:1};
 // Los dos pueden llevar la misma carta: las del rival llevan «~» delante, con la misma ficha
 const pel=id=>id[0]==='~'?id.slice(1):id,rv=id=>id[0]==='~'?id.slice(1):'~'+id;
 for(const i of Object.keys(K))Object.defineProperty(K,'~'+i,{get:()=>K[i],enumerable:false});
+// de más a menos sano; las raras, como su carta base. Una carta base nueva tiene que estar aquí
+const SANO='marquina jorge diego luis palma montes tio guti sebas rodrigo camela pato claudio franco santiago jack josep lucciano'.split(' '),BASES={muni:'claudio',spc:'santiago',rib:'rodrigo',pol:'palma'},sano=id=>SANO.indexOf(BASES[pel(id)]||pel(id));
 // tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; pasiva: no se activa
 const AB = {
   aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
@@ -74,7 +76,7 @@ function abTargets(s,c){
   const a=AB[c.ab]; if(c.used||a.pas)return[];
   const F=foes(s,c), hit=F.filter(t=>t.imm<=0);
   switch(c.ab){
-    case'fallo':case'feo':{const m=Math.max(...hit.map(t=>t.hp));return hit.filter(t=>t.hp===m)}
+    case'fallo':case'feo':{const m=Math.min(...hit.map(t=>sano(t.id)));return hit.filter(t=>sano(t.id)===m)}
     case'atrapa':return F.filter(t=>!t.used&&t.ab!=='atrapa');
     case'labia':return F.filter(t=>!AB[t.ab].pas&&t.ab!=='labia'&&t.ab!=='atrapa');
     case'estornudo':case'iq':case'iq2':return F;
@@ -250,4 +252,4 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
 const botMazo=(pool,l)=>{const o=pool.slice(),m=[];while(m.length<5)m.push(o.splice(o.indexOf(botPick(o,m,[],l)),1)[0]);return m};
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
-if(typeof module!=='undefined')module.exports={dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,turno,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,guess,NIVEL,pel,rv,die,botMazo,RATE};
+if(typeof module!=='undefined')module.exports={dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,turno,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,guess,NIVEL,pel,rv,die,botMazo,RATE,sano};

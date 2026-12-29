@@ -27,6 +27,8 @@ const K = {
 };
 // Cada una de estas puede salir en su versión rara, que ocupa su sitio, con probabilidad SALE. Con 4 raras, el 10 % de las partidas no tiene ninguna; al añadir más, cada una sale algo menos y se ven más por partida
 const RARAS={claudio:'muni',santiago:'spc',rodrigo:'rib',palma:'pol'},sale=n=>.875/Math.sqrt(n),SALE=sale(Object.keys(RARAS).length);
+// de más a menos sano; las raras, como su carta base. Una carta base nueva tiene que estar aquí
+const SANO='marquina jorge diego luis palma montes tio guti sebas rodrigo camela pato claudio franco santiago jack josep lucciano'.split(' '),sano=id=>SANO.indexOf(Object.keys(RARAS).find(b=>RARAS[b]===id)||id);
 // tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; pasiva: no se activa
 const AB = {
   aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
@@ -70,7 +72,7 @@ function abTargets(s,c){
   const a=AB[c.ab]; if(c.used||a.pas)return[];
   const F=foes(s,c), hit=F.filter(t=>t.imm<=0);
   switch(c.ab){
-    case'fallo':case'feo':{const m=Math.max(...hit.map(t=>t.hp));return hit.filter(t=>t.hp===m)}
+    case'fallo':case'feo':{const m=Math.min(...hit.map(t=>sano(t.id)));return hit.filter(t=>sano(t.id)===m)}
     case'atrapa':return F.filter(t=>!t.used&&t.ab!=='atrapa');
     case'labia':return F.filter(t=>!AB[t.ab].pas&&t.ab!=='labia'&&t.ab!=='atrapa');
     case'estornudo':case'iq':case'iq2':return F;
@@ -248,4 +250,4 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
 const SNAKE4=[0,1,2,3,3,2,1,0,0,1,2,3]; // 2v2: las sillas 0 y 2 contra la 1 y la 3
-if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,turno,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};
+if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,turno,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess,sano};
