@@ -17,7 +17,7 @@ const K = {
   jack:    {cls:'potente',  atq:33,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
   montes:  {cls:'ligero',   atq:30,def:12,vel:75,  weak:['potente','tanque','pensador'],          ab:'feo',    ref:{t:'turno',v:1}},
   franco:  {cls:'velocista',atq:30,def:5,vel:102,weak:['fuerte','potente','ágil','tanque'],     ab:'mano',   ref:{t:'vel',v:10}},
-  jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:10}},
+  jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:15}},
   // ex: segunda habilidad. ref2: la otra mitad de su refuerzo
   muni:    {nom:'Claudio Muni',cls:'ágil',atq:26,def:10,vel:72,weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ex:'serio',ref:{t:'turno',v:2},ref2:{t:'vel',v:10}},
   spc:     {nom:'Santiago PC',cls:'tanque',atq:30,def:15,vel:11,weak:['potente','velocista','ágil'],ab:'labia',ex:'aguante',ref:{t:'cura',v:35},ref2:{t:'atq',v:10}},
@@ -50,10 +50,12 @@ function fighter(id,side,seed){
 // sale de la banca con la def que le hayan quitado allí
 const entra=(s,id,side)=>{const c=fighter(id,side,s.seed);c.def-=s.bd[side];return c};
 // bd: def que ha perdido la banca de cada lado
+// pend: huecos {i,side} que esperan a que su dueño elija suplente; mientras haya, la partida está parada
 // own: en 2v2, la silla de cada carta. El suplente entra por una carta de su dueño
-const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,own=null)=>({seed,own,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],bd:[0,0],cur:-1,round:1,win:-1,b:false,bn:0});
-const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],bd:s.bd.slice(),f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
+const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,own=null)=>({seed,own,luis:[a.concat(ha),b.concat(hb)].map(l=>l.includes('luis')),f:[...a.map(i=>fighter(i,0,seed)),...b.map(i=>fighter(i,1,seed))],h:[[...ha],[...hb]],bd:[0,0],pend:[],cur:-1,round:1,win:-1,b:false,bn:0});
+const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],bd:s.bd.slice(),pend:s.pend.slice(),f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
 const guess=s=>{const n=clone(s);n.seed=Math.random()*4294967296>>>0;return n}; // para pensar sin ver lo que aún no salió
+const turno=s=>s.pend.length?s.pend[0].side:s.f[s.cur].side; // a qué lado le toca decidir
 const st=(c,k)=>{let v=c[k];for(const b of c.buffs)v+=b[k]||0;return v};
 const isWeak=(t,a)=>K[t.id].weak.includes(K[a.id].cls);
 const foes=(s,c)=>s.f.filter(x=>x.alive&&x.side!==c.side), mates=(s,c)=>s.f.filter(x=>x.alive&&x.side===c.side);
@@ -100,9 +102,13 @@ function kill(s,t,ev,rev){
   const i=s.f.indexOf(t);
   if(rev&&t.vida>0){t.vida--;t.hp=R.revive;ev.push({e:'revive',t:i,hp:t.hp});return}
   t.hp=0;t.alive=false;ev.push({e:'die',t:i});
-  const H=s.h[t.side],j=s.own?H.findIndex(x=>s.own[x]===s.own[t.id]):0;
-  if(H.length&&j>=0){const c=entra(s,H.splice(j,1)[0],t.side);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side:c.side})} // entra un suplente, juega desde la ronda siguiente
+  const H=s.h[t.side];
+  if(s.own){const j=H.findIndex(x=>s.own[x]===s.own[t.id]);if(j>=0)mete(s,i,t.side,j,ev);return}
+  const libres=H.length-s.pend.filter(p=>p.side===t.side).length;
+  if(H.length===1&&libres===1)mete(s,i,t.side,0,ev);else if(libres>0)s.pend.push({i,side:t.side}); // con uno solo no hay nada que elegir
 }
+// entra el suplente j, que juega desde la ronda siguiente
+function mete(s,i,side,j,ev){const c=entra(s,s.h[side].splice(j,1)[0],side);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side})}
 function attack(s,a,t,ev){
   const ti=s.f.indexOf(t); ev.push({e:'hit',a:s.f.indexOf(a),t:ti});
   if(t.imm>0){ev.push({e:'block',t:ti});return}
@@ -136,10 +142,10 @@ function cast(s,c,t,ev){
   return true;
 }
 function check(s,ev){
-  const a=s.f.some(c=>c.alive&&c.side===0),b=s.f.some(c=>c.alive&&c.side===1);
+  const[a,b]=[0,1].map(l=>s.f.some(c=>c.alive&&c.side===l)||s.pend.some(p=>p.side===l));
   if(!a||!b){s.win=a?0:b?1:2;ev.push({e:'end',w:s.win});return true} return false;
 }
-// termina el turno de la carta actual y busca la siguiente
+// termina el turno de la carta actual y, si no hay que elegir suplente, busca la siguiente
 function next(s,ev){
   if(check(s,ev))return;
   const p=s.f[s.cur],wasB=s.b; s.b=false;
@@ -148,6 +154,9 @@ function next(s,ev){
     if(p.imm>0&&--p.imm===0&&p.gone&&p.alive){kill(s,p,ev);if(check(s,ev))return}
     if(!wasB)p.done=true;
   }
+  if(!s.pend.length)sigue(s,ev);
+}
+function sigue(s,ev){
   for(;;){ // turnos inmediatos: primero el último que los activó
     const c=s.f.filter(c=>c.alive&&c.burst>0).sort((a,b)=>b.bt-a.bt)[0]; if(!c)break;
     c.burst--; const i=s.f.indexOf(c);
@@ -163,14 +172,20 @@ function next(s,ev){
     s.cur=s.f.indexOf(c);ev.push({e:'turn',t:s.cur});return;
   }
 }
-// acción: {k:'atq',t} | {k:'ab',t}
+// acción: {k:'atq',t} | {k:'ab',t} | {k:'dos',t} | {k:'in',t}: el suplente t de la banca
 function act(s,x){
+  if(x.k==='in'){
+    const ev=[];let j=x.t;
+    do{const p=s.pend.shift();mete(s,p.i,p.side,j,ev);j=0}while(s.pend.length&&s.h[s.pend[0].side].length===1);
+    if(!s.pend.length)sigue(s,ev);return ev;
+  }
   const ev=[],c=s.f[s.cur],t=s.f[x.t];
   if(x.k==='atq')attack(s,c,t,ev);
   else{const d=x.k==='dos';if(d)gira(c);const f=cast(s,c,t,ev);if(d)gira(c);if(!f)return ev}
   next(s,ev);return ev;
 }
 function legal(s){
+  if(s.pend.length)return s.h[s.pend[0].side].map((_,t)=>({k:'in',t}));
   const c=s.f[s.cur],o=[];
   for(const t of foes(s,c))o.push({k:'atq',t:s.f.indexOf(t)});
   const T=abTargets(s,c),A=AB[c.ab];
@@ -181,6 +196,7 @@ function legal(s){
 // ---- rival
 function value(s,side){
   if(s.win>=0)return s.win===2?0:s.win===side?1e4:-1e4;
+  if(s.pend.length){s=clone(s);while(s.pend.length){const p=s.pend.shift();mete(s,p.i,p.side,0,[])}} // huecos por llenar: como si entrara el primero
   let v=0;const L=s.f.filter(c=>c.alive);
   for(const c of L){
     const F=L.filter(x=>x.side!==c.side);
@@ -199,18 +215,18 @@ function value(s,side){
   return v+banca(side)-banca(1-side);
 }
 function greedy(s,noise=0){
-  const side=s.f[s.cur].side;let b=null,bv=-1e9;
+  const side=turno(s);let b=null,bv=-1e9;
   for(const x of legal(s)){const n=guess(s);act(n,x);const v=value(n,side)+Math.random()*(noise+.01);if(v>bv){bv=v;b=x}}
   return b;
 }
 function quick(s){ // política barata para simular hasta el final
-  const c=s.f[s.cur],L=legal(s);
+  const c=s.f[s.cur],L=legal(s);if(s.pend.length)return any(L);
   if(Math.random()<.45){const r=L.filter(x=>x.k!=='atq');if(r.length)return r[Math.floor(Math.random()*r.length)]}
   let b=null,bv=-1;for(const x of L)if(x.k==='atq'){const t=s.f[x.t],d=dmg(c,t),v=Math.min(1,d/t.hp)*3+d/60+Math.random()*.6+st(t,'atq')/90;if(v>bv){bv=v;b=x}}
   return b;
 }
 function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la que más gana
-  const side=s.f[s.cur].side,L=legal(s).map(x=>{const n=guess(s);act(n,x);return{x,w:0,n:0,h:value(n,side)}});
+  const side=turno(s),L=legal(s).map(x=>{const n=guess(s);act(n,x);return{x,w:0,n:0,h:value(n,side)}});
   L.sort((a,b)=>b.h-a.h);const C=L.slice(0,9),t0=Date.now();if(C.length===1)return C[0].x;
   let i=0;while(Date.now()-t0<ms&&i<max){
     const c=C[i++%C.length],n=guess(s);act(n,c.x);let g=0;while(n.win<0&&g++<300)act(n,quick(n));
@@ -232,4 +248,4 @@ function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&M
 function botLine(five,l){const b=BOTS[l];return!b.it&&Math.random()<b.bobo?five.slice().sort(()=>Math.random()-.5):lineup(five,RATE).flat()}
 const SNAKE=[0,1,1,0,0,1,1,0,0,1];
 const SNAKE4=[0,1,2,3,3,2,1,0,0,1,2,3]; // 2v2: las sillas 0 y 2 contra la 1 y la 3
-if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};
+if(typeof module!=='undefined')module.exports={RARAS,SALE,sale,RATE,reparto,dosTargets,abTargets,K,AB,R,newGame,act,legal,greedy,think,quick,next,entra,turno,lineup,st,dmg,clone,BOTS,botMove,botPick,botLine,SNAKE,SNAKE4,guess};

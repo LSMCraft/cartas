@@ -20,7 +20,7 @@ La versión anterior, con elección de cartas y ELO, sigue en https://lsmcraft.g
 
 **Turnos extra.** Se juegan en el momento, interrumpiendo la ronda.
 
-**Bajas.** Todas empiezan con 100 de vida y no pasan de ahí. Si una cae, entra un suplente, que juega desde la ronda siguiente.
+**Bajas.** Todas empiezan con 100 de vida y no pasan de ahí. Si una cae y quedan dos suplentes, su dueño elige cuál entra (45 segundos en línea); si queda uno, entra solo. Juega desde la ronda siguiente.
 
 **Final.** Gana quien deja al otro sin cartas. Si caen todas a la vez, o tras 60 rondas, es empate.
 
@@ -118,7 +118,7 @@ En el navegador avisa `old/sw.js`, solo mientras el navegador mantenga viva la p
 
 ### 2v2 en la versión anterior
 
-Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. El nivel de cada bot se elige en su silla; de entrada es el del menú de quien abre la sala. No cuenta para el ELO ni para las estadísticas.
+Cuatro sillas, dos por equipo. Cada uno elige 3 cartas, 2 a la mesa y 1 suplente, y maneja solo las suyas. Con un solo suplente, nunca se elige cuál entra. Se empieza cuando todos los presentes están listos, o 30 segundos después del primero. Los bots ocupan las sillas vacías y la de quien se vaya, que puede volver si solo perdió la conexión. El nivel de cada bot se elige en su silla; de entrada es el del menú de quien abre la sala. No cuenta para el ELO ni para las estadísticas.
 
 Usa la cola `q/<versión>d2` y guarda la partida en `r/<sala>/m`: `s0` a `s3` son las sillas, `b0` a `b3` los niveles y `e000`, `e001`... las órdenes. La primera escritura de cada número vale, así que los cuatro leen lo mismo. No necesita permisos nuevos. Si cambian las órdenes, hay que cambiar `COLA` en `dobles.js`.
 

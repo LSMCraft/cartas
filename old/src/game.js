@@ -164,15 +164,15 @@ function draw(){
       else if(a>=0){cls(id,'hand',!busy);if(land)put(id,DW/2+(a-(ny-1)/2)*W*1.1,DH*.74,z,C[id].rot,5);else put(id,DW/2+((a<3?a:a-3)-(a<3?1:.5))*W*1.13,DH*(a<3?.61:.83),z,C[id].rot,5)}
       else put(id,DW*1.4,DH*.5,.8,30,1,0);
     }
-  }else slots.forEach((e,i)=>{const p=slotXY(0,i);e.classList.toggle('on',phase==='play'&&!land&&i<S.f.length/2&&S.cur===i&&mia(S.f[i]));if(phase==='play')e.style.transform=`translate(${p[0]}px,${p[1]}px)`});
+  }else slots.forEach((e,i)=>{const p=slotXY(0,i);e.classList.toggle('on',phase==='play'&&!land&&i<S.f.length/2&&S.cur===i&&mia(S.f[i])&&!S.pend.length||phase==='play'&&S.pend.some(p=>p.i===i));if(phase==='play')e.style.transform=`translate(${p[0]}px,${p[1]}px)`});
   benches.forEach((b,sd)=>b.forEach(e=>{const[x,y,k]=benchXY(sd);e.classList.toggle('on',phase==='play'||phase==='end');e.style.transform=`translate(${x}px,${y}px) scale(${k})`}));
   if(phase==='play'||phase==='end'){
-    const cur=S.f[S.cur],my=phase==='play'&&!busy&&cur&&mia(cur),nf=S.f.length/2;
+    const cur=S.f[S.cur],pe=S.pend.length>0,my=phase==='play'&&!busy&&!pe&&cur&&mia(cur),elige=phase==='play'&&!busy&&pe&&turno(S)===0,nf=S.f.length/2;
     const seen=new Set();
     S.f.forEach((c,i)=>{
       const id=c.id;seen.add(id);let[x,y]=slotXY(c.side,i%nf),s=1,z=10,r=C[id].rot*.35;
       if(!c.alive){if(!C[id].dead){C[id].dead=true}C[id].e.style.opacity=0;C[id].e.style.pointerEvents='none';return}
-      const isA=phase==='play'&&S.cur===i;
+      const isA=phase==='play'&&S.cur===i&&!pe;
       if(isA&&mia(c)&&!land){x=DW*.695;y=DH*.775;s=Math.min(M.d?2.1:1.68,DH*.27/ch);z=30}
       if(focus===id){x=DW/2;y=DH*(land?.5:.42);s=land?Math.min(M.d?1.75:1.5,DH*.62/ch):M.d?2.6:2.1;z=70;r=0}
       put(id,x,y,s,r,isA?Math.max(z,25):z);
@@ -182,7 +182,10 @@ function draw(){
     });
     [0,1].forEach(sd=>S.h[sd].forEach((id,j)=>{
       seen.add(id);const n=S.h[sd].length;
-      const[bx,by,k]=benchXY(sd);put(id,bx+(S.own?(S.own[id]>>1?1:-1)*.325*cw*k:n===1?0:(j?1:-1)*(sd?-1:1)*.325*cw*k),by+.02*cw*k,.6*k,C[id].rot*.5,8+j);
+      const[bx,by,k]=benchXY(sd);
+      if(elige&&sd===0){ // toca elegir suplente: la banca se acerca
+        const z=land?.74:1.35,x=land?bx:DW/2;put(id,x+(j-(n-1)/2)*cw*z*1.08,land?by:DH*.8,z,C[id].rot*.35,40+j);cls(id,'tg',true);cls(id,'me',true);C[id].e.style.setProperty('--g','#1f9fbd');C[id].e.querySelector('.pv').innerHTML='';return}
+      put(id,bx+(S.own?(S.own[id]>>1?1:-1)*.325*cw*k:n===1?0:(j?1:-1)*(sd?-1:1)*.325*cw*k),by+.02*cw*k,.6*k,C[id].rot*.5,8+j);
     }));
     for(const id of order)if(!seen.has(id)){const m=/translate\(([-\d.]+)px,([-\d.]+)px/.exec(C[id].e.style.transform);if(+C[id].e.style.opacity!==0&&m)put(id,+m[1],+m[2]+30,.8,C[id].rot*6,1,0);else put(id,DW*1.4,DH*.5,.8,30,1,0)}
     if(my)marks(cur);
@@ -246,7 +249,7 @@ async function show(id,ms){const me=run;focus=id;C[id].show=true;draw();snd('vol
 
 /* ---------- eventos del motor ---------- */
 async function play(x){
-  if(M.net)M.log+=({ab:'b',dos:'c'}[x.k]||'a')+(M.net.host?x.t:(x.t+3)%6);
+  if(M.net)M.log+=({ab:'b',dos:'c',in:'d'}[x.k]||'a')+(M.net.host||x.k==='in'?x.t:(x.t+3)%6);
   const me=run,side=S.f[S.cur].side,aj=!mia(S.f[S.cur]),A=S.f[S.cur].id,kept=clone(S),n=clone(S),ev=act(n,x);busy=true;
   const id=i=>S.f[i].id;let turnEv=null;
   // S sigue siendo lo que se ve; n es el resultado
@@ -281,18 +284,18 @@ async function play(x){
   }
   if(me!==run)return;
   S=n;S.f.forEach(c=>C[c.id].hp=Math.max(0,c.hp));
-  if(x.k==='ab'&&!turnEv){ // habilidad recién robada: se enseña; si se puede usar, queda volteada
+  if(x.k==='ab'&&!turnEv&&!S.pend.length){ // habilidad recién robada: se enseña; si se puede usar, queda volteada
     if(!aj&&abTargets(S,S.f[S.cur]).length)flipped=true;else await show(A,1300);if(me!==run)return}
   busy=false;draw();
   if(M.d)pasoD();else step();
 }
 async function step(){
   const me=run,c=S.f[S.cur];if(S.win>=0)return;
-  if(c.side===0)return arm(45,()=>{const x=greedy(S);mv(x)});
+  if(turno(S)===0)return arm(45,()=>{const x=greedy(S);mv(x)});
   busy=true;draw();
   if(M.net){
     const m=await recv();if(me!==run)return;
-    const L=legal(S),all=m.k==='dos'||m.k==='ab'&&AB[c.ab].tgt==='foes',x=m.h===chk()&&L.find(q=>q.k===m.k&&(all||q.t===(m.t+3)%6));
+    const L=legal(S),all=m.k==='dos'||m.k==='ab'&&AB[c.ab].tgt==='foes',x=m.h===chk()&&L.find(q=>q.k===m.k&&(all||q.t===(m.k==='in'?m.t:(m.t+3)%6)));
     return x?play(x):finish(-1);
   }
   const[x]=await Promise.all([brain(S,M.bot),wait(650)]);if(me===run)play(x);
@@ -308,6 +311,7 @@ function tap(id,el){
     if(busy||!mias().includes(id))return;const l=lines.indexOf(id);if(l>=0)lines[l]=null;else{const f=lines.indexOf(null);if(f<0)return zoom(id);lines[f]=id}snd(l<0?'pon':'desliza',en(id));draw();return}
   if(phase!=='play')return;
   if(busy)return zoom(id);
+  if(S.pend.length){const t=S.h[0].indexOf(id);return t>=0?mv({k:'in',t}):zoom(id)}
   const t=fi(id);
   if(C[id].e.classList.contains('tg')){const c=S.f[S.cur],D=flipped?dosTargets(S,c):[];
     if(D.length){const h=el&&el.closest('.hab'),T=abTargets(S,c),k=T.length?h?h.dataset.h:el?'':'ab':'dos';return k&&mv({k,t:S.f.indexOf((k==='dos'?D:T)[0])})}
