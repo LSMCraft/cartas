@@ -55,10 +55,11 @@ function fighter(id,side,seed,lv={}){
 // sale de la banca con la def que le hayan quitado allí
 const entra=(s,id,side)=>{const c=fighter(id,side,s.seed,s.lv);c.def-=s.bd[side];return c};
 // bd: def que ha perdido la banca de cada lado
+// z: veces seguidas que se ha pasado este turno con Zzz
 // pend: huecos {i,side} que esperan a que su dueño elija suplente; mientras haya, la partida está parada
 // lv: nivel de cada carta, las del rival con «~»
 // an: qué lado es el anfitrión. Solo desempata cuando las dos cartas son la misma, para que ambos aparatos vean el mismo orden
-const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,an=0,lv={})=>({seed,an,lv,luis:[a.concat(ha),b.concat(hb)].map(l=>l.some(i=>pel(i)==='luis')),f:[...a.map(i=>fighter(i,0,seed,lv)),...b.map(i=>fighter(i,1,seed,lv))],h:[[...ha],[...hb]],bd:[0,0],pend:[],cur:-1,round:1,win:-1,b:false,bn:0});
+const newGame=(a,b,ha,hb,seed=Math.random()*4294967296>>>0,an=0,lv={})=>({seed,an,lv,luis:[a.concat(ha),b.concat(hb)].map(l=>l.some(i=>pel(i)==='luis')),f:[...a.map(i=>fighter(i,0,seed,lv)),...b.map(i=>fighter(i,1,seed,lv))],h:[[...ha],[...hb]],bd:[0,0],pend:[],z:0,cur:-1,round:1,win:-1,b:false,bn:0});
 const clone=s=>({...s,h:[s.h[0].slice(),s.h[1].slice()],bd:s.bd.slice(),pend:s.pend.slice(),f:s.f.map(c=>({...c,buffs:c.buffs.map(b=>({...b}))}))});
 const guess=s=>{const n=clone(s);n.seed=Math.random()*4294967296>>>0;return n}; // para pensar sin ver lo que aún no salió
 const turno=s=>s.pend.length?s.pend[0].side:s.f[s.cur].side; // a qué lado le toca decidir
@@ -77,7 +78,7 @@ function abTargets(s,c){
   const F=foes(s,c), hit=F.filter(t=>t.imm<=0);
   switch(c.ab){
     case'fallo':case'feo':{const m=Math.min(...hit.map(t=>sano(t.id)));return hit.filter(t=>sano(t.id)===m)}
-    case'zzz':{const L=s.f.filter(t=>t.alive&&t!==c&&t.ab!=='zzz'),m=Math.min(...L.map(t=>sano(t.id)));return L.filter(t=>sano(t.id)===m)} // de los dos lados. A otro que duerme no: se pasarían el turno sin fin
+    case'zzz':{const L=s.f.filter(t=>t.alive&&t!==c),m=Math.min(...L.map(t=>sano(t.id)));return L.filter(t=>sano(t.id)===m)} // de los dos lados
     case'atrapa':return F.filter(t=>!t.used&&t.ab!=='atrapa');
     case'labia':return F.filter(t=>!AB[t.ab].pas&&t.ab!=='labia'&&t.ab!=='atrapa');
     case'estornudo':case'iq':case'iq2':return F;
@@ -184,10 +185,10 @@ function act(s,x){
     do{const p=s.pend.shift();mete(s,p.i,p.side,j,ev);j=0}while(s.pend.length&&s.h[s.pend[0].side].length===1);
     if(!s.pend.length)sigue(s,ev);return ev;
   }
-  const ev=[],c=s.f[s.cur],t=s.f[x.t];
+  const ev=[],c=s.f[s.cur],t=s.f[x.t],pasa=x.k==='ab'&&c.ab==='zzz';
   if(x.k==='atq')attack(s,c,t,ev);
   else{const d=x.k==='dos';if(d)gira(c);const f=cast(s,c,t,ev);if(d)gira(c);if(!f)return ev}
-  next(s,ev);return ev;
+  next(s,ev);s.z=pasa&&s.b&&s.cur===x.t?s.z+1:0;return ev;
 }
 function legal(s){
   if(s.pend.length)return s.h[s.pend[0].side].map((_,t)=>({k:'in',t}));
@@ -199,6 +200,8 @@ function legal(s){
   return o;
 }
 // ---- rival
+// lo que se plantea un bot, o el reloj al acabarse: pasarle el turno a otro que puede devolverlo, no, o no acabaría nunca
+const opc=s=>legal(s).filter(x=>!(x.k==='ab'&&s.f[s.cur].ab==='zzz'&&s.f[x.t].ab==='zzz'));
 function value(s,side){
   if(s.win>=0)return s.win===2?0:s.win===side?1e4:-1e4;
   if(s.pend.length){s=clone(s);while(s.pend.length){const p=s.pend.shift();mete(s,p.i,p.side,0,[])}} // huecos por llenar: como si entrara el primero
@@ -221,17 +224,17 @@ function value(s,side){
 }
 function greedy(s,noise=0){
   const side=turno(s);let b=null,bv=-1e9;
-  for(const x of legal(s)){const n=guess(s);act(n,x);const v=value(n,side)+Math.random()*(noise+.01);if(v>bv){bv=v;b=x}}
+  for(const x of opc(s)){const n=guess(s);act(n,x);const v=value(n,side)+Math.random()*(noise+.01);if(v>bv){bv=v;b=x}}
   return b;
 }
 function quick(s){ // política barata para simular hasta el final
-  const c=s.f[s.cur],L=legal(s);if(s.pend.length)return any(L);
+  const c=s.f[s.cur],L=opc(s);if(s.pend.length)return any(L);
   if(Math.random()<.45){const r=L.filter(x=>x.k!=='atq');if(r.length)return r[Math.floor(Math.random()*r.length)]}
   let b=null,bv=-1;for(const x of L)if(x.k==='atq'){const t=s.f[x.t],d=dmg(c,t),v=Math.min(1,d/t.hp)*3+d/60+Math.random()*.6+st(t,'atq')/90;if(v>bv){bv=v;b=x}}
   return b;
 }
 function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la que más gana
-  const side=turno(s),L=legal(s).map(x=>{const n=guess(s);act(n,x);return{x,w:0,n:0,h:value(n,side)}});
+  const side=turno(s),L=opc(s).map(x=>{const n=guess(s);act(n,x);return{x,w:0,n:0,h:value(n,side)}});
   L.sort((a,b)=>b.h-a.h);const C=L.slice(0,9),t0=Date.now();if(C.length===1)return C[0].x;
   let i=0;while(Date.now()-t0<ms&&i<max){
     const c=C[i++%C.length],n=guess(s);act(n,c.x);let g=0;while(n.win<0&&g++<300)act(n,quick(n));
@@ -246,7 +249,7 @@ const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,s
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200
 const any=a=>a[Math.floor(Math.random()*a.length)];
-function botMove(s,l){const b=BOTS[l],L=legal(s);if(b.it)return Math.random()<b.mix?greedy(s,4):think(s,1e9,b.it);return Math.random()<b.bobo?any(L):greedy(s,b.ruido)}
+function botMove(s,l){const b=BOTS[l],L=opc(s);if(b.it)return Math.random()<b.mix?greedy(s,4):think(s,1e9,b.it);return Math.random()<b.bobo?any(L):greedy(s,b.ruido)}
 function botPick(free,own,foe,l){const b=BOTS[l],w=b.it?5:b.ruido||0;if(!b.it&&Math.random()<b.bobo)return any(free);
   const sc=i=>RATE[i]+foe.reduce((a,m)=>a+(K[m].weak.includes(K[i].cls)?1.6:0)-(K[i].weak.includes(K[m].cls)?1.6:0),0)+Math.random()*(w+3);
   return free.map(i=>[sc(i),i]).sort((a,b)=>b[0]-a[0])[0][1]}

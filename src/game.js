@@ -232,8 +232,8 @@ async function play(x){
   step();
 }
 async function step(){
-  const me=run,c=S.f[S.cur];if(S.win>=0)return;
-  if(turno(S)===0)return arm(45,()=>{const x=greedy(S);mv(x)});
+  const me=run,c=S.f[S.cur];if(S.win>=0)return;const q=queda(45);
+  if(turno(S)===0)return arm(q,()=>{const x=greedy(S);mv(x)});
   busy=true;draw();
   if(M.net){
     const m=await recv();if(me!==run)return;
@@ -448,6 +448,8 @@ function channel(r,me,foe,seed){
 const recv=()=>{let t;return Promise.race([M.net.next(),new Promise(r=>t=setTimeout(r,100000))]).then(m=>{clearTimeout(t);if(m)return m;finish(M.net.live()?0:1,1);return new Promise(()=>{})})};
 
 /* ---------- reloj (solo en línea) ---------- */
+// Lo que queda para jugar. El primer Zzz de un turno da reloj nuevo a quien lo recibe; si lo vuelve a pasar, sigue el mismo
+const queda=s=>{if(S.z<2||!M.hasta)M.hasta=Date.now()+s*1000;return Math.max(0,M.hasta-Date.now())/1000};
 let tick;const disarm=()=>{clearInterval(tick);$('#ck').innerHTML=''};
 function arm(s,f){disarm();if(!M.net)return;const end=Date.now()+s*1000;tick=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);if(l<=0){disarm();shut();f()}else $('#ck').innerHTML=l<=15?num(l):''},250)}
 

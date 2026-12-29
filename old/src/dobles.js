@@ -102,7 +102,7 @@ async function pasoD(){
   const me=run,D=M.d;
   while(S.win<0){
     const s=D.own[S.f[S.cur].id];D.va=s;busy=s!==D.seat||!!D.bot[s]||!!D.mio;draw();tags();
-    if(!busy)arm(20,()=>mv(greedy(S)));
+    const q=queda(20);if(!busy)arm(q,()=>mv(greedy(S)));
     const e=await D.orden([s],()=>brain(S,M.bots[s]).then(x=>({k:x.k,t:S.f[x.t].id,h:chk()})));if(me!==run)return;disarm();if(!e)continue;
     const x=e.h===chk()&&legal(S).find(q=>q.k===e.k&&S.f[q.t].id===e.t);if(!x)return finish(-1);
     return play(x);
