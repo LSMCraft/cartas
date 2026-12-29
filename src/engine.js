@@ -17,7 +17,7 @@ const K = {
   jack:    {cls:'potente',  atq:33,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
   montes:  {cls:'ligero',   atq:30,def:12,vel:75,  weak:['potente','tanque','pensador'],          ab:'feo',    ref:{t:'turno',v:1}},
   franco:  {cls:'velocista',atq:30,def:5,vel:102,weak:['fuerte','potente','ágil','tanque'],     ab:'mano',   ref:{t:'vel',v:10}},
-  jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:15}},
+  jorge:   {cls:'ágil',     atq:20,def:15,vel:61,   weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:20}},
   // ex: segunda habilidad. ref2: la otra mitad de su refuerzo
   muni:    {nom:'Claudio Muni',cls:'ágil',atq:26,def:10,vel:72,weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ex:'serio',ref:{t:'turno',v:2},ref2:{t:'vel',v:10}},
   spc:     {nom:'Santiago PC',cls:'tanque',atq:30,def:15,vel:11,weak:['potente','velocista','ágil'],ab:'labia',ex:'aguante',ref:{t:'cura',v:35},ref2:{t:'atq',v:10}},
@@ -33,7 +33,7 @@ for(const i of Object.keys(K))Object.defineProperty(K,'~'+i,{get:()=>K[i],enumer
 // tgt: enemy | self | foes (los rivales de la mesa; iq, iq2 y estornudo, también la banca) | auto (el más sano) ; pasiva: no se activa
 const AB = {
   aire:{tgt:'self',v:25,n:3,cura:55}, bombeo:{tgt:'self',atq:10,n:2,cura:30}, triste:{tgt:'enemy'}, fallo:{tgt:'auto'}, atrapa:{tgt:'enemy'},
-  piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:3,atq:40},
+  piscinazo:{pas:1,n:2}, borra:{tgt:'enemy'}, libro:{tgt:'enemy',v:70}, estornudo:{tgt:'foes',v:12}, inmune:{tgt:'self',n:4,atq:40},
   reels:{tgt:'enemy',n:3}, grito:{tgt:'enemy',v:45}, aguante:{pas:1,atq:15,min:30,cura:15}, iq:{tgt:'foes',v:10},
   esquizo:{tgt:'self',atq:20}, feo:{tgt:'auto',v:70}, mano:{tgt:'self',x:3}, zzz:{tgt:'self'},
   labia:{tgt:'enemy'}, serio:{pas:1,p:.05,v:500}, facundo:{tgt:'foes',v:30}, iq2:{tgt:'foes',v:10}, regalada:{tgt:'foes',v:35},
@@ -238,7 +238,7 @@ function think(s,ms=250,max=4000){ // prueba cada jugada muchas veces y elige la
 }
 // los 3 mejores empiezan, 2 suplentes
 function lineup(five,rate){const o=five.slice().sort((a,b)=>rate[pel(b)]-rate[pel(a)]);return[o.slice(0,3),o.slice(3)]}
-const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:44,muni:57,spc:53,rib:55,pol:57};
+const RATE={palma:51,josep:54,sebas:52,pato:51,lucciano:50,marquina:50,luis:50,santiago:49,rodrigo:49,tio:49,guti:45,camela:48,diego:47,claudio:47,jack:54,montes:49,franco:52,jorge:49,muni:57,spc:53,rib:55,pol:57};
 // ---- bots: bobo = probabilidad de jugar al azar, ruido = despiste, it = partidas imaginadas por jugada, mix = cuántas veces no las imagina
 const BOTS=[{bobo:1},{bobo:.75,ruido:30},{bobo:.45,ruido:25},{bobo:0,ruido:4},{it:60,mix:.65},{it:60,mix:.3},{it:80},{it:1500}];
 const ELO=[840,970,1085,1200,1335,1425,1515,1595]; // medido con src/elo.js; el bot 4 ("juega bien pero no planea") se fijó en 1200
