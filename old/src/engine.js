@@ -4,7 +4,7 @@ const K = {
   lucciano:{cls:'fuerte',   atq:35,def:15,vel:109, weak:['genio','pensador','ágil','velocista'],  ab:'bombeo', ref:{t:'vida',v:1}},
   camela:  {cls:'tanque',   atq:20,def:15,vel:65, weak:['ágil','ligero','potente','velocista'],  ab:'triste', ref:{t:'cura',v:30}},
   sebas:   {cls:'fuerte',   atq:40,def:15,vel:15, weak:['genio','pensador','ágil','velocista'],  ab:'fallo',  ref:{t:'cura',v:45}},
-  tio:     {cls:'velocista',atq:20,def:0,vel:100,weak:['fuerte','potente','ágil','tanque'],     ab:'atrapa', ref:{t:'turno',v:2}},
+  tio:     {cls:'velocista',atq:20,def:0,vel:110,weak:['fuerte','potente','ágil','tanque'],     ab:'atrapa', ref:{t:'turno',v:2}},
   claudio: {cls:'ágil',     atq:25,def:10,vel:70, weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ref:{t:'esq',v:2}},
   luis:    {cls:'genio',    atq:0, def:0, vel:0,  weak:[],                                       ab:'borra',  ref:{t:'turno',v:4}},
   rodrigo: {cls:'fuerte',   atq:35,def:10,vel:64, weak:['genio','pensador','potente'],           ab:'libro',  ref:{t:'cura',v:35}},
@@ -131,7 +131,7 @@ function cast(s,c,t,ev){
     case'borra':kill(s,t,ev);kill(s,c,ev);break;
     case'fallo':hurt(s,t,Math.ceil(t.hp*A.v/100),ev);break;
     case'labia':c.ab=t.ab;c.used=false;ev.push({e:'steal',a:ci,t:ti});return false; // la copia: ahora elige contra quién
-    case'atrapa':c.ab=t.ab;c.used=false;t.used=true;t.ab='atrapa';ev.push({e:'steal',a:ci,t:ti});return false;
+    case'atrapa':c.ab=t.ab;c.used=false;t.used=true;t.ab='atrapa';ev.push({e:'steal',a:ci,t:ti});break; // la usa desde su próximo turno
     case'libro':hurt(s,t,A.v,ev);c.def=1;break;
     case'grito':case'feo':hurt(s,t,A.v,ev);break;
     case'esquizo':c.burst++;c.bt=++s.bn;c.buffs.push({atq:A.atq,n:2});break; // el +20 es para el turno que gana

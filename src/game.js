@@ -218,6 +218,7 @@ async function play(x){
     else if(e.e==='die'){await wait(120);tear(id(e.t));S.f[e.t].alive=false;await wait(650)}
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('zap');o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
+    else if(e.e==='steal'&&x.k==='ab'&&kept.f[e.a].ab==='atrapa'){for(const i of[e.a,e.t]){S.f[i].ab=n.f[i].ab;S.f[i].used=n.f[i].used}draw();await show(id(e.a),1300)} // lo que ha robado
     else if(e.e==='heal'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t];if(v.id===q)o.atq=v.atq;C[q].hp=e.hp;paint(o);floatN(q,'+'+e.n,COL.verde);snd('slide');await wait(750)}
     else if(e.e==='in'){S.h[e.side]=S.h[e.side].filter(q=>q!==e.id);S.f[e.t]=n.f[e.t].id===e.id?{...n.f[e.t]}:entra(S,e.id,e.side);C[e.id].hp=R.hp;snd('slide');draw();await wait(620)}
     else if(e.e==='skip'){shake(lift(id(e.t)),5);await wait(420)}
