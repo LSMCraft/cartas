@@ -111,8 +111,8 @@ function kill(s,t,ev,rev){
   const libres=H.length-s.pend.filter(p=>p.side===t.side).length;
   if(H.length===1&&libres===1)mete(s,i,t.side,0,ev);else if(libres>0)s.pend.push({i,side:t.side}); // con uno solo no hay nada que elegir
 }
-// entra el suplente j, que juega desde la ronda siguiente
-function mete(s,i,side,j,ev){const c=entra(s,s.h[side].splice(j,1)[0],side);c.done=true;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side})}
+// entra el suplente j, que hereda el turno: si la carta que cayó no había jugado, juega en esta misma ronda
+function mete(s,i,side,j,ev){const c=entra(s,s.h[side].splice(j,1)[0],side);c.done=s.f[i].done;s.f[i]=c;ev.push({e:'in',t:i,id:c.id,side})}
 function attack(s,a,t,ev){
   const ti=s.f.indexOf(t); ev.push({e:'hit',a:s.f.indexOf(a),t:ti});
   if(t.imm>0){ev.push({e:'block',t:ti});return}
@@ -154,9 +154,9 @@ function next(s,ev){
   if(check(s,ev))return;
   const p=s.f[s.cur],wasB=s.b; s.b=false;
   if(p){
+    if(!wasB)p.done=true; // antes de que caiga: su suplente lo hereda
     for(const b of p.buffs)b.n--; p.buffs=p.buffs.filter(b=>b.n>0);
     if(p.imm>0&&--p.imm===0&&p.gone&&p.alive){kill(s,p,ev);if(check(s,ev))return}
-    if(!wasB)p.done=true;
   }
   if(!s.pend.length)sigue(s,ev);
 }

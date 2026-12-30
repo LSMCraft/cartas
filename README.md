@@ -20,7 +20,7 @@ La versión anterior, con elección de cartas y ELO, sigue en https://lsmcraft.g
 
 **Turnos extra.** Se juegan en el momento, interrumpiendo la ronda.
 
-**Bajas.** Todas empiezan con 150 de vida y no pasan de ahí. Si una cae y quedan dos suplentes, su dueño elige cuál entra (45 segundos en línea); si queda uno, entra solo. Juega desde la ronda siguiente.
+**Bajas.** Todas empiezan con 150 de vida y no pasan de ahí. Si una cae y quedan dos suplentes, su dueño elige cuál entra (45 segundos en línea); si queda uno, entra solo. Hereda el turno: si la carta que cayó no había jugado, juega en esa misma ronda; si no, en la siguiente.
 
 **Final.** Gana quien deja al otro sin cartas. Si caen todas a la vez, o tras 60 rondas, es empate.
 
