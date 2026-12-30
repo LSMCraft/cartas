@@ -142,7 +142,7 @@ function cast(s,c,t,ev){
     case'estornudo':for(const x of s.f)if(x.alive&&x.imm<=0)x.def-=A.v;s.bd[0]+=A.v;s.bd[1]+=A.v;break;
     case'facundo':case'regalada':for(const x of foes(s,c))if(x.imm<=0)hurt(s,x,A.v,ev);break;
     case'iq':case'iq2':for(const x of foes(s,c))if(x.imm<=0)x.def-=A.v;s.bd[1-c.side]+=A.v;break;
-    case'inmune':c.imm+=A.n+1;c.gone=true;c.atq+=A.atq;break;
+    case'inmune':c.imm=Math.max(c.imm,1)+A.n;c.gone=true;c.atq+=A.atq;break;
     case'reels':t.freeze+=A.n;break;
   }
   return true;
