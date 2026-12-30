@@ -15,7 +15,7 @@ const TX={
  triste:['Historia triste','amarillo','500 de daño emocional. Él también se va.'],fallo:['Al fallo','rojo',`El rival más sano pierde el ${AB.fallo.v}% de su vida.`],
  atrapa:['Atrapa la bola','naranja','Roba la habilidad de un rival.'],piscinazo:['Piscinazo','morado',`Los ${AB.piscinazo.n} primeros golpes no le hacen daño. Gana un turno por cada uno.`],
  borra:['¿?...','verde','Borra una carta rival. Luego se borra él.'],libro:['Librazo','naranja',`${AB.libro.v} de daño. Su def queda en 1.`],
- estornudo:['Estornudo explosivo','rojo',`−${AB.estornudo.v} def a todos. A los suyos también.`],inmune:['¡¿?!','negro',`Inmune y +${AB.inmune.atq} atq por ${AB.inmune.n} turnos. Luego se va.`],
+ estornudo:['Estornudo explosivo','rojo',`−${AB.estornudo.v} def a todos. A los suyos también.`],inmune:['¡¿?!','negro',`+${AB.inmune.n} turnos inmune. +${AB.inmune.atq} atq. Luego se va.`],
  reels:['Reels infinitos','morado',`Un rival pierde ${AB.reels.n} turnos.`],grito:['Gemido atómico','morado',`${AB.grito.v} de daño.`],
  aguante:['Aguante','azul',`Al bajar de ${AB.aguante.min} de vida: +${AB.aguante.cura} vida y +${AB.aguante.atq} atq.`],iq:['Mi IQ es superior al promedio','rojo',`−${AB.iq.v} def a todos los rivales. El primer golpe de un fuerte no le hace nada.`],
  esquizo:['Ataque de esquizofrenia','morado',`+1 turno. +${AB.esquizo.atq} de daño en ese turno.`],feo:['Te miro feo','morado',`El rival más sano recibe ${AB.feo.v} de daño.`],
