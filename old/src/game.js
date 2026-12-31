@@ -265,9 +265,12 @@ async function borra(id){ // una goma la borra en zigzag, de arriba abajo; queda
   g.animate(mv,o);await f.animate(cl,o).finished;f.remove();
   g.animate({opacity:0},{duration:160,fill:'forwards'});await ras.animate({opacity:0},{duration:300,fill:'forwards'}).finished;p.remove();
 }
-async function vase(id,sd){ // sale de la pantalla por el lado de su dueño
-  const{p,h,x,y}=suelta(id),d=sd?-(y+h):innerHeight-y+h;snd('desliza',x);
-  await p.animate([{transform:'none',easing:'ease-out'},{transform:`translateY(${-Math.sign(d)*h*.09}px) scale(1.04)`,offset:.28,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`translateY(${d}px) rotate(${sd?-7:7}deg) scale(1.04)`}],{duration:850,fill:'forwards'}).finished;p.remove();
+async function vase(id){ // se va andando, balanceándose, por el lado de la pantalla que tenga más cerca
+  const me=run,{p,w,h,x}=suelta(id),der=x>=innerWidth/2-9,d=der?innerWidth-x+w*.7:-(x+w*.7),N=Math.max(5,Math.min(10,Math.round(Math.abs(d)/w/.4))),T=175,q=[{transform:'none',easing:'ease-out'}];
+  for(let k=0;k<N;k++){const g=(k%2?-1:1)*7,X=v=>d*v/N;
+    q.push({offset:(k+.5)/N,transform:`translate(${X(k+.5)}px,${-h*.06}px) rotate(${g*.6}deg)`,easing:'ease-in'},{offset:(k+1)/N,transform:`translate(${X(k+1)}px,0) rotate(${g}deg)`,easing:'ease-out'});
+    setTimeout(()=>{if(me===run)snd('paso',x+d*k/N)},(k+1)*T-20)}
+  p.style.transformOrigin='50% 100%';await p.animate(q,{duration:N*T,fill:'forwards'}).finished;p.remove();
 }
 async function show(id,ms){const me=run;focus=id;C[id].show=true;draw();snd('voltea',en(id));await wait(ms);if(me!==run)return;focus=null;C[id].show=false;draw();await wait(380)}
 
@@ -299,7 +302,7 @@ async function play(x){
     else if(e.e==='revive'){await wait(200);C[id(e.t)].hp=e.hp;snd('revive',en(id(e.t)));draw();await wait(500)}
     else if(e.e==='die'){ // la habilidad de Luis borra; a quien se le acaba la de Marquina se va; las demás se rompen
       const q=id(e.t),c=S.f[e.t];await wait(120);if(me!==run)return;c.alive=false;
-      if(ev[0].ab==='borra')await borra(q);else if(e.t===kept.cur&&kept.f[e.t].gone)await vase(q,c.side);else{tear(q);await wait(650)}
+      if(ev[0].ab==='borra')await borra(q);else if(e.t===kept.cur&&kept.f[e.t].gone)await vase(q);else{tear(q);await wait(650)}
       await wait(80)}
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('refuerzo',en(q));o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
