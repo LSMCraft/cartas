@@ -75,6 +75,9 @@ body{background:#8f867a;font-family:Mano,cursive;color:#3d3b39;user-select:none;
 .pup{background-size:100% 100%;filter:drop-shadow(0 7px 5px rgba(30,20,10,.4))}
 .fn{color:#d5281c}.fn .n{font-size:52px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #fff)}
 .half{background-size:100% 100%}
+.sola .rastro{opacity:.2;filter:grayscale(1)}
+.sola>i{position:absolute;width:calc(var(--w)*.035);height:calc(var(--w)*.014);border-radius:9px;background:#8d6a66;opacity:0}
+.goma{position:absolute;left:0;top:0;width:calc(var(--w)*.4);height:calc(var(--w)*.22);border-radius:calc(var(--w)*.035);background:linear-gradient(100deg,#d9685c 62%,#3f6fa8 63%);border:calc(var(--w)*.01) solid #3b3733;box-shadow:0 5px 7px rgba(30,20,10,.4)}
 .wave{width:100px;height:100px;border:2px solid #1fb3cf;border-radius:50%}
 .me .lift{animation:me 1s ease-in-out infinite alternate}
 @keyframes me{to{transform:translateY(calc(-14*var(--u))) scale(1.12)}}
@@ -972,7 +975,7 @@ function paint(c){
 }
 
 /* ---------- efectos ---------- */
-let AC;function snd(k){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const t=AC.currentTime,P={flip:[.09,2600,.10],hit:[.14,500,.5],tear:[.38,3400,.22],slide:[.13,1500,.09],zap:[.3,900,.25]}[k];
+let AC;function snd(k){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const t=AC.currentTime,P={flip:[.09,2600,.10],hit:[.14,500,.5],tear:[.38,3400,.22],rub:[.17,1900,.2],slide:[.13,1500,.09],zap:[.3,900,.25]}[k];
   const b=AC.createBuffer(1,AC.sampleRate*P[0],AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k==='tear'?1:2.4)*(k==='tear'?(Math.random()<.4?1:.2):1);
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type=k==='hit'?'lowpass':'bandpass';f.frequency.value=P[1];g.gain.value=P[2];s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start(t)}catch(_){}}
 const wake=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.resume()}catch(_){}}; // con el clic, para que suene aunque la pestaña quede detrás
@@ -1000,6 +1003,29 @@ function tear(id){
   for(const s of[-1,1]){const h=src.cloneNode(true);h.className='half c_'+pel(id);h.style.cssText=`--w:${r.width}px;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;clip-path:polygon(${s<0?'0 0,'+z+',0 100%':z+',100% 100%,100% 0'})`;h.querySelectorAll('.n').forEach(n=>{n.style.position='absolute';n.style.fontSize=r.width*.062+'px';n.style.transform='translateY(-50%)'});fx.append(h);
     h.animate([{transform:'none',opacity:1},{transform:`translate(${s*r.width*.16}px,-6px) rotate(${s*7}deg)`,opacity:1,offset:.45},{transform:`translate(${s*r.width*.42}px,${r.height*.5}px) rotate(${s*26}deg)`,opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'}).finished.then(()=>h.remove())}
   C[id].e.style.transition='none';C[id].e.style.opacity=0;C[id].e.offsetWidth;C[id].e.style.transition='';
+}
+// copia suelta de la carta, en su sitio; la de la mesa se esconde
+function suelta(id){
+  const e=C[id].e,r=box(lift(id)),[x,y]=mid(r),gi=e.classList.contains('side'),w=gi?r.height:r.width,h=gi?r.width:r.height,p=document.createElement('div'),f=e.querySelector('.front').cloneNode(true);
+  p.className='sola'+(e.classList.contains('low')?' low':'');p.style.cssText=`--w:${w}px;left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${gi?90:0}deg)`;
+  f.querySelectorAll('.pop').forEach(n=>n.classList.remove('pop'));p.append(f);fx.append(p);e.style.transition='none';e.style.opacity=0;e.offsetWidth;e.style.transition='';return{p,f,w,h,x,y};
+}
+async function borra(id){ // una goma la borra en zigzag, de arriba abajo; queda un rastro que se va
+  const me=run,{p,f,w,h,x}=suelta(id),N=5,T=190,o={duration:N*T,fill:'forwards'},g=document.createElement('div'),ras=f.cloneNode(true),cl=[],mv=[];
+  ras.classList.add('rastro');p.prepend(ras);g.className='goma';p.append(g);
+  for(let k=0;k<N;k++){
+    const a=100*k/N,b=100*(k+1)/N,der=k%2===0,P=q=>`polygon(${der?`0 ${b}%,${q}% ${b}%,${q+8}% ${a}%,100% ${a}%`:`0 ${a}%,${q-8}% ${a}%,${q}% ${b}%,100% ${b}%`},100% 100%,0 100%)`,M=q=>`translate(${w*q}px,${h*(k+(q===(der?0:1)?.2:.8))/N}px) translate(-50%,-50%) rotate(${der?-24:-14}deg)`;
+    cl.push({offset:k/N,clipPath:P(der?-8:108),easing:'ease-in-out'},{offset:(k+1)/N,clipPath:P(der?100:0)});
+    mv.push({offset:k/N,transform:M(der?0:1),easing:'ease-in-out'},{offset:(k+.96)/N,transform:M(der?1:0)});
+    setTimeout(()=>{if(me===run)snd('rub')},k*T);
+    for(let j=0;j<3;j++){const m=document.createElement('i');m.style.cssText=`left:${w*(.1+Math.random()*.8)}px;top:${h*(k+.7)/N}px`;p.append(m);m.animate([{opacity:1,transform:'none'},{opacity:1,offset:.6},{opacity:0,transform:`translate(${(Math.random()-.5)*w*.3}px,${h*.3}px) rotate(200deg)`}],{duration:480,delay:(k+.3+j*.2)*T,easing:'ease-in',fill:'forwards'})}
+  }
+  g.animate(mv,o);await f.animate(cl,o).finished;f.remove();
+  g.animate({opacity:0},{duration:160,fill:'forwards'});await ras.animate({opacity:0},{duration:300,fill:'forwards'}).finished;p.remove();
+}
+async function vase(id,sd){ // sale de la pantalla por el lado de su dueño
+  const{p,h,x,y}=suelta(id),d=sd?-(y+h):innerHeight-y+h;snd('slide');
+  await p.animate([{transform:'none',easing:'ease-out'},{transform:`translateY(${-Math.sign(d)*h*.09}px) scale(1.04)`,offset:.28,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`translateY(${d}px) rotate(${sd?-7:7}deg) scale(1.04)`}],{duration:850,fill:'forwards'}).finished;p.remove();
 }
 async function show(id,ms){focus=id;C[id].show=true;draw();snd('flip');await wait(ms);focus=null;C[id].show=false;draw();await wait(380)}
 
@@ -1029,7 +1055,10 @@ async function play(x){
     }
     else if(e.e==='hurt'){const q=id(e.t);shake(lift(q),10);floatN(q,-e.n);C[q].hp=e.hp;paint(S.f[e.t]);await wait(520)}
     else if(e.e==='revive'){await wait(200);C[id(e.t)].hp=e.hp;snd('zap');draw();await wait(500)}
-    else if(e.e==='die'){await wait(120);tear(id(e.t));S.f[e.t].alive=false;await wait(650)}
+    else if(e.e==='die'){ // la habilidad de Luis borra; a quien se le acaba la de Marquina se va; las demás se rompen
+      const q=id(e.t),c=S.f[e.t];await wait(120);if(me!==run)return;c.alive=false;
+      if(ev[0].ab==='borra')await borra(q);else if(e.t===kept.cur&&kept.f[e.t].gone)await vase(q,c.side);else{tear(q);await wait(650)}
+      await wait(80)}
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('zap');o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
     else if(e.e==='steal'&&x.k==='ab'&&kept.f[e.a].ab==='atrapa'){for(const i of[e.a,e.t]){S.f[i].ab=n.f[i].ab;S.f[i].used=n.f[i].used}draw();await show(id(e.a),1300)} // lo que ha robado

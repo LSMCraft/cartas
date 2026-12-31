@@ -246,6 +246,29 @@ function tear(id){
     h.animate([{transform:'none',opacity:1},{transform:`translate(${s*r.width*.16}px,-6px) rotate(${s*7}deg)`,opacity:1,offset:.45},{transform:`translate(${s*r.width*.42}px,${r.height*.5}px) rotate(${s*26}deg)`,opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'}).finished.then(()=>h.remove())}
   C[id].e.style.transition='none';C[id].e.style.opacity=0;C[id].e.offsetWidth;C[id].e.style.transition='';
 }
+// copia suelta de la carta, en su sitio; la de la mesa se esconde
+function suelta(id){
+  const e=C[id].e,r=box(lift(id)),[x,y]=mid(r),gi=e.classList.contains('side'),w=gi?r.height:r.width,h=gi?r.width:r.height,p=document.createElement('div'),f=e.querySelector('.front').cloneNode(true);
+  p.className='sola'+(e.classList.contains('low')?' low':'');p.style.cssText=`--w:${w}px;left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${gi?90:0}deg)`;
+  f.querySelectorAll('.pop').forEach(n=>n.classList.remove('pop'));p.append(f);fx.append(p);e.style.transition='none';e.style.opacity=0;e.offsetWidth;e.style.transition='';return{p,f,w,h,x,y};
+}
+async function borra(id){ // una goma la borra en zigzag, de arriba abajo; queda un rastro que se va
+  const me=run,{p,f,w,h,x}=suelta(id),N=5,T=190,o={duration:N*T,fill:'forwards'},g=document.createElement('div'),ras=f.cloneNode(true),cl=[],mv=[];
+  ras.classList.add('rastro');p.prepend(ras);g.className='goma';p.append(g);
+  for(let k=0;k<N;k++){
+    const a=100*k/N,b=100*(k+1)/N,der=k%2===0,P=q=>`polygon(${der?`0 ${b}%,${q}% ${b}%,${q+8}% ${a}%,100% ${a}%`:`0 ${a}%,${q-8}% ${a}%,${q}% ${b}%,100% ${b}%`},100% 100%,0 100%)`,M=q=>`translate(${w*q}px,${h*(k+(q===(der?0:1)?.2:.8))/N}px) translate(-50%,-50%) rotate(${der?-24:-14}deg)`;
+    cl.push({offset:k/N,clipPath:P(der?-8:108),easing:'ease-in-out'},{offset:(k+1)/N,clipPath:P(der?100:0)});
+    mv.push({offset:k/N,transform:M(der?0:1),easing:'ease-in-out'},{offset:(k+.96)/N,transform:M(der?1:0)});
+    setTimeout(()=>{if(me===run)snd('goma',x)},k*T);
+    for(let j=0;j<3;j++){const m=document.createElement('i');m.style.cssText=`left:${w*(.1+Math.random()*.8)}px;top:${h*(k+.7)/N}px`;p.append(m);m.animate([{opacity:1,transform:'none'},{opacity:1,offset:.6},{opacity:0,transform:`translate(${(Math.random()-.5)*w*.3}px,${h*.3}px) rotate(200deg)`}],{duration:480,delay:(k+.3+j*.2)*T,easing:'ease-in',fill:'forwards'})}
+  }
+  g.animate(mv,o);await f.animate(cl,o).finished;f.remove();
+  g.animate({opacity:0},{duration:160,fill:'forwards'});await ras.animate({opacity:0},{duration:300,fill:'forwards'}).finished;p.remove();
+}
+async function vase(id,sd){ // sale de la pantalla por el lado de su dueño
+  const{p,h,x,y}=suelta(id),d=sd?-(y+h):innerHeight-y+h;snd('desliza',x);
+  await p.animate([{transform:'none',easing:'ease-out'},{transform:`translateY(${-Math.sign(d)*h*.09}px) scale(1.04)`,offset:.28,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`translateY(${d}px) rotate(${sd?-7:7}deg) scale(1.04)`}],{duration:850,fill:'forwards'}).finished;p.remove();
+}
 async function show(id,ms){const me=run;focus=id;C[id].show=true;draw();snd('voltea',en(id));await wait(ms);if(me!==run)return;focus=null;C[id].show=false;draw();await wait(380)}
 
 /* ---------- eventos del motor ---------- */
@@ -274,7 +297,10 @@ async function play(x){
     }
     else if(e.e==='hurt'){const q=id(e.t);shake(lift(q),10);floatN(q,-e.n);C[q].hp=e.hp;paint(S.f[e.t]);await wait(520)}
     else if(e.e==='revive'){await wait(200);C[id(e.t)].hp=e.hp;snd('revive',en(id(e.t)));draw();await wait(500)}
-    else if(e.e==='die'){await wait(120);tear(id(e.t));S.f[e.t].alive=false;await wait(650)}
+    else if(e.e==='die'){ // la habilidad de Luis borra; a quien se le acaba la de Marquina se va; las demás se rompen
+      const q=id(e.t),c=S.f[e.t];await wait(120);if(me!==run)return;c.alive=false;
+      if(ev[0].ab==='borra')await borra(q);else if(e.t===kept.cur&&kept.f[e.t].gone)await vase(q,c.side);else{tear(q);await wait(650)}
+      await wait(80)}
     else if(e.e==='ref'){const q=id(e.t),o=S.f[e.t],v=n.f[e.t].id===q?n.f[e.t]:null;await wait(260);snd('refuerzo',en(q));o.low=true;if(v)for(const k of['atq','def','vel','imm'])o[k]=v[k];draw();await wait(e.cura?550:850)}
     else if(e.e==='pas')await peek(e.t);
     else if(e.e==='steal'&&x.k==='ab'&&kept.f[e.a].ab==='atrapa'){for(const i of[e.a,e.t]){S.f[i].ab=n.f[i].ab;S.f[i].used=n.f[i].used}draw();await show(id(e.a),1300)} // lo que ha robado

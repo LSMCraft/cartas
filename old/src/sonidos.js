@@ -5,7 +5,7 @@ const FX={
   reparte:[['reparte',.5]],desliza:[['desliza',.5]],pon:[['pon',.75]],voltea:[['voltea',.85]],suelta:[['pon',.35,.85]],baraja:[['baraja',.55],['pon',.7,1,.3],['pon',.6,.94,.42]],
   salto:[['salto',.5]],golpe:[['golpe',2],['sordo',1.8]],nada:[['nada',.7,.8]],toque:[['pon',.8,.85]],
   libro:[['libro',3,.85],['sordo',2]],rompe:[['rompe',.7],['cruje',.4,.9,.06]],
-  poder:[['salto',.5,1.2],['pon',.5,1,.12]],onda:[['temblor',1.3,.8],['salto',.5,.8]],grito:[['temblor',1.5],['sordo',1.2,.8]],achu:[['achu',.42,.9],['temblor',.9,.9,.05]],borra:[['raya',.5,.85],['pon',.6,.9,.1]],
+  poder:[['salto',.5,1.2],['pon',.5,1,.12]],onda:[['temblor',1.3,.8],['salto',.5,.8]],grito:[['temblor',1.5],['sordo',1.2,.8]],achu:[['achu',.42,.9],['temblor',.9,.9,.05]],goma:[['raya',.3,1.25]],borra:[['raya',.5,.85],['pon',.6,.9,.1]],
   refuerzo:[['voltea',1,1.15],['sordo',1.4,1.1,.06]],revive:[['desliza',.5],['pon',.75,1,.2]],cura:[['salto',.35,.85]],
   raya:[['raya',.35,1.05,.1]],rara:[['pon',.6,.92,.1]],pasa:[['cruje',.4]],
   boton:[['boton',.42]],tic:[['tic',.8]],chat:[['plop',.9]],
