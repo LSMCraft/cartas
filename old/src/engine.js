@@ -8,13 +8,13 @@ const K = {
   claudio: {cls:'ágil',     atq:25,def:10,vel:70, weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ref:{t:'esq',v:2}},
   luis:    {cls:'genio',    atq:25,def:10,vel:23, weak:[],                                       ab:'borra',  ref:{t:'turno',v:4}},
   rodrigo: {cls:'fuerte',   atq:35,def:10,vel:64, weak:['genio','pensador','potente'],           ab:'libro',  ref:{t:'cura',v:35}},
-  josep:   {cls:'potente',  atq:38,def:10,vel:105, weak:['potente','pensador','ligero'],          ab:'estornudo',ref:{t:'atq',v:20}},
+  josep:   {cls:'potente',  atq:36,def:10,vel:105, weak:['potente','pensador','ligero'],          ab:'estornudo',ref:{t:'atq',v:20}},
   marquina:{cls:'genio',    atq:10,def:0,vel:10, weak:[],                                       ab:'inmune', ref:{t:'inm',v:2}},
-  diego:   {cls:'pensador', atq:30,def:0,vel:0,  weak:['genio','pensador','potente'],           ab:'reels',  ref:{t:'turno',v:3}},
+  diego:   {cls:'pensador', atq:30,def:0,vel:53, weak:['genio','pensador','potente'],           ab:'reels',  ref:{t:'turno',v:3}},
   pato:    {cls:'pensador', atq:20,def:23,vel:60, weak:['genio','pensador','tanque'],            ab:'grito',  ref:{t:'cura',v:30}},
   santiago:{cls:'tanque',   atq:30,def:15,vel:12, weak:['potente','velocista','ágil'],           ab:'aguante',ref:{t:'cura',v:30}},
   palma:   {cls:'genio',    atq:15,def:10,vel:67, weak:['pensador','genio'],                     ab:'iq',     ref:{t:'vel',v:10}},
-  jack:    {cls:'potente',  atq:33,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
+  jack:    {cls:'potente',  atq:31,def:10,vel:101,weak:['potente','pensador','ligero'],          ab:'esquizo',ref:{t:'def',v:10}},
   montes:  {cls:'ligero',   atq:30,def:12,vel:75,  weak:['potente','tanque','pensador'],          ab:'feo',    ref:{t:'turno',v:1}},
   franco:  {cls:'velocista',atq:30,def:5,vel:102,weak:['fuerte','potente','ágil','tanque'],     ab:'mano',   ref:{t:'vel',v:10}},
   jorge:   {cls:'ágil',     atq:0, def:30,vel:0,    weak:['tanque','potente','pensador','velocista','genio'],ab:'zzz',ref:{t:'turno',v:10}},
@@ -43,9 +43,7 @@ const R = {hp:150, min:5, weak:1.5, revive:30, low:50}; // low: con menos vida q
 function die(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCodeAt(0),2654435761)>>>0;h=Math.imul(h^h>>>15,2246822507)>>>0;h=Math.imul(h^h>>>13,3266489909)>>>0;return((h^h>>>16)>>>0)/4294967296}
 const reparto=seed=>Object.keys(K).filter(i=>!Object.values(RARAS).includes(i)).map(i=>RARAS[i]&&die(seed,'rara'+i)<SALE?RARAS[i]:i).sort((a,b)=>die(seed,a)-die(seed,b));
 function fighter(id,side,seed){
-  const rnd=(a,b,s,k)=>a+s*Math.floor(die(seed,id+k)*((b-a)/s+1));
   const k=K[id], c={id,side,hp:R.hp,atq:k.atq,def:k.def,vel:k.vel,ab:k.ab,used:false,ex:k.ex||'',exu:false,dos:k.dos||'',dosu:false,na:0,buffs:[],freeze:0,imm:0,gone:false,esq:0,vida:0,low:false,burst:0,bt:0,done:false,alive:true};
-  if(id==='diego')c.vel=rnd(8,98,10,'v');          // solo él acaba en 8: nunca hay empates
   return c;
 }
 // sale de la banca con la def que le hayan quitado allí
