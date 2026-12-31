@@ -6,7 +6,7 @@ const K = {
   sebas:   {cls:'fuerte',   atq:40,def:15,vel:15, weak:['genio','pensador','ágil','velocista'],  ab:'fallo',  ref:{t:'cura',v:45}},
   tio:     {cls:'velocista',atq:20,def:0,vel:110,weak:['fuerte','potente','ágil','tanque'],     ab:'atrapa', ref:{t:'turno',v:2}},
   claudio: {cls:'ágil',     atq:25,def:10,vel:70, weak:['tanque','potente','pensador','velocista','genio'],ab:'piscinazo',ref:{t:'esq',v:2}},
-  luis:    {cls:'genio',    atq:0, def:0, vel:0,  weak:[],                                       ab:'borra',  ref:{t:'turno',v:4}},
+  luis:    {cls:'genio',    atq:25,def:10,vel:23, weak:[],                                       ab:'borra',  ref:{t:'turno',v:4}},
   rodrigo: {cls:'fuerte',   atq:35,def:10,vel:64, weak:['genio','pensador','potente'],           ab:'libro',  ref:{t:'cura',v:35}},
   josep:   {cls:'potente',  atq:38,def:10,vel:105, weak:['potente','pensador','ligero'],          ab:'estornudo',ref:{t:'atq',v:20}},
   marquina:{cls:'genio',    atq:10,def:0,vel:10, weak:[],                                       ab:'inmune', ref:{t:'inm',v:1}},
@@ -47,8 +47,7 @@ function die(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.charCod
 function fighter(id,side,seed,lv={}){
   const n=pel(id),rnd=(a,b,s,k)=>a+s*Math.floor(die(seed,n+k)*((b-a)/s+1));
   const k=K[id], c={id,side,hp:R.hp,atq:k.atq,def:k.def,vel:k.vel,ab:k.ab,used:false,ex:k.ex||'',exu:false,dos:k.dos||'',dosu:false,na:0,buffs:[],freeze:0,imm:0,gone:false,esq:0,vida:0,low:false,burst:0,bt:0,done:false,alive:true};
-  if(n==='luis'){c.atq=rnd(5,35,5,'a');c.def=rnd(0,20,5,'d');c.vel=rnd(3,103,10,'v')}   // terminan en 3 y en 8: nadie más tiene esas
-  if(n==='diego')c.vel=rnd(8,98,10,'v');          // velocidades, así que nunca hay empates
+  if(n==='diego')c.vel=rnd(8,98,10,'v');          // solo él acaba en 8: nunca hay empates
   const l=(lv[id]||1)-1;c.atq+=l*NIVEL.atq;c.def+=l*NIVEL.def;
   return c;
 }
